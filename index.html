@@ -30,9 +30,17 @@
     <main class="login-main">
       <div style="width:100%;max-width:440px">
         <h1 class="h4 fw-bold mb-1">Masuk</h1>
-        <p class="text-muted mb-4">Pilih akun demo atau masukkan username.</p>
+        <p class="text-muted mb-4">Pilih level pengguna atau masukkan username.</p>
 
-        <div class="row g-2 mb-4" id="roleCards"></div>
+        <div class="row g-2 mb-2" id="roleCards" aria-label="Level pengguna"></div>
+        <!-- Pilihan jenis pegawai, muncul setelah memilih level Pegawai -->
+        <div class="card border-primary-subtle bg-primary-subtle mb-4 d-none" id="pilihPegawai">
+          <div class="card-body py-2 px-3">
+            <div class="small fw-semibold mb-2"><i class="bi bi-arrow-return-right me-1"></i>Masuk sebagai pegawai:</div>
+            <div class="row g-2" id="pegawaiCards"></div>
+          </div>
+        </div>
+        <div class="mb-4" id="jarakBawah"></div>
 
         <form id="loginForm" novalidate>
           <div class="mb-3">
@@ -68,18 +76,45 @@
       location.href = `pages/${user.role}/dashboard.html`;
     }
 
-    document.getElementById('roleCards').innerHTML = db.users.map((u) => {
-      const sub = u.pegawaiId ? (Store.pegawai(u.pegawaiId).status === 'tetap' ? 'Pegawai Tetap' : 'Pegawai Freelance') : Layout.ROLE_LABEL[u.role];
-      return `<div class="col-6">
-        <div class="card role-card h-100" tabindex="0" data-user="${u.username}">
+    // 4 level pengguna sesuai proposal: Owner, HRD, Accounting, Pegawai
+    const LEVEL = [
+      { role: 'owner', ket: 'Tarif & persetujuan' },
+      { role: 'hrd', ket: 'Data pegawai' },
+      { role: 'accounting', ket: 'Hitung, bayar, jurnal' },
+      { role: 'pegawai', ket: 'Riwayat & slip' },
+    ];
+    const kartu = (attr, icon, judul, sub, extra) => `<div class="col-6">
+        <div class="card role-card h-100" tabindex="0" role="button" ${attr} ${extra || ''}>
           <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
-            <i class="bi bi-${ICON[u.role]} fs-5 text-primary"></i>
-            <div class="lh-sm"><div class="fw-semibold small">${sub}</div><div class="text-muted" style="font-size:.75rem">${u.username}</div></div>
+            <i class="bi bi-${icon} fs-5 text-primary"></i>
+            <div class="lh-sm flex-grow-1"><div class="fw-semibold small">${judul}</div><div class="text-muted" style="font-size:.75rem">${sub}</div></div>
           </div></div></div>`;
+
+    document.getElementById('roleCards').innerHTML = LEVEL.map((l) => l.role === 'pegawai'
+      ? kartu('data-level="pegawai"', ICON.pegawai, Layout.ROLE_LABEL.pegawai, l.ket + ' <i class="bi bi-chevron-down"></i>', 'aria-expanded="false" aria-controls="pilihPegawai"')
+      : kartu(`data-user="${db.users.find((u) => u.role === l.role).username}"`, ICON[l.role], Layout.ROLE_LABEL[l.role], l.ket)).join('');
+
+    // Sub-pilihan: akun pegawai tetap & freelance
+    document.getElementById('pegawaiCards').innerHTML = db.users.filter((u) => u.role === 'pegawai').map((u) => {
+      const p = Store.pegawai(u.pegawaiId);
+      const tetap = p.status === 'tetap';
+      return kartu(`data-user="${u.username}"`, tetap ? 'person-badge' : 'person-walking', tetap ? 'Pegawai Tetap' : 'Pegawai Freelance', `${Fmt.esc(p.nama.split(' ').slice(0, 3).join(' '))} · ${u.username}`);
     }).join('');
 
+    function togglePegawai(buka) {
+      const panel = document.getElementById('pilihPegawai');
+      const btn = document.querySelector('[data-level="pegawai"]');
+      const terbuka = buka !== undefined ? buka : panel.classList.contains('d-none');
+      panel.classList.toggle('d-none', !terbuka);
+      document.getElementById('jarakBawah').classList.toggle('d-none', terbuka);
+      btn.setAttribute('aria-expanded', terbuka);
+      btn.classList.toggle('border-primary', terbuka);
+      btn.querySelector('.bi-chevron-down, .bi-chevron-up').className = 'bi bi-chevron-' + (terbuka ? 'up' : 'down');
+      if (terbuka) document.querySelector('#pegawaiCards .role-card').focus();
+    }
+
     document.querySelectorAll('.role-card').forEach((c) => {
-      const go = () => masuk(db.users.find((u) => u.username === c.dataset.user));
+      const go = () => (c.dataset.level === 'pegawai' ? togglePegawai() : masuk(db.users.find((u) => u.username === c.dataset.user)));
       c.addEventListener('click', go);
       c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
     });
