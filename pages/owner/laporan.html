@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- O-05: Laporan penggajian per periode dan per pegawai -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <!-- Kop untuk cetak -->
+        <div class="d-none d-print-block text-center mb-3">
+          <div class="fw-bold fs-5" id="kopNama"></div>
+          <div class="small" id="kopAlamat"></div>
+          <div class="fw-semibold mt-2" id="kopJudul"></div>
+          <div class="small" id="kopSub"></div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3 no-print">
+          <ul class="nav nav-tabs border-0" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabPeriode" type="button" role="tab" data-judul="REKAP PENGGAJIAN PER PERIODE"><i class="bi bi-calendar3 me-1"></i>Per Periode</button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPegawai" type="button" role="tab" data-judul="REKAP PENGGAJIAN PER PEGAWAI"><i class="bi bi-people me-1"></i>Per Pegawai</button>
+            </li>
+          </ul>
+          <div class="ms-auto d-flex align-items-center gap-3">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="hanyaDibayar">
+              <label class="form-check-label small" for="hanyaDibayar">Hanya yang sudah dibayar</label>
+            </div>
+            <button class="btn btn-sm btn-outline-primary" id="btnCetak"><i class="bi bi-printer me-1"></i>Cetak</button>
+          </div>
+        </div>
+
+        <div class="tab-content">
+          <!-- Per periode -->
+          <div class="tab-pane fade show active" id="tabPeriode" role="tabpanel">
+            <div class="card">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead><tr><th>Periode</th><th class="num">Gaji Pegawai Tetap</th><th class="num">Upah Freelance</th><th class="num">Total</th><th>Keterangan</th></tr></thead>
+                  <tbody id="tbodyPeriode"></tbody>
+                  <tfoot id="tfootPeriode"></tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Per pegawai -->
+          <div class="tab-pane fade" id="tabPegawai" role="tabpanel">
+            <div class="card">
+              <div class="card-header d-flex flex-wrap align-items-center gap-2 no-print">
+                <label class="small text-muted" for="fPeriode">Periode</label>
+                <select class="form-select form-select-sm" id="fPeriode" style="width:auto"></select>
+                <span class="small text-muted ms-auto" id="infoPegawai"></span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead><tr><th>Pegawai</th><th>Status</th><th>Rincian</th><th class="num">Bruto</th><th class="num">Potongan</th><th class="num">Diterima</th><th>Rekening</th><th>Pembayaran</th></tr></thead>
+                  <tbody id="tbodyPegawai"></tbody>
+                  <tfoot id="tfootPegawai"></tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-none d-print-block small mt-4" id="kopCetak"></div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'owner', active: 'laporan', title: 'Laporan Penggajian' });
+
+    const $ = (id) => document.getElementById(id);
+    const db = Store.get();
+    const hanyaDibayar = () => $('hanyaDibayar').checked;
+    const lolos = (status) => status && status !== 'draft' && status !== 'ditolak' && (!hanyaDibayar() || status === 'dibayar');
+
+    // Periode yang punya data (ringkasan historis atau pengajuan)
+    const semuaPeriode = Array.from(new Set(
+      (db.ringkasanHistoris || []).map((h) => h.periode).concat(db.pengajuan.map((p) => p.periode))
+    )).sort().reverse();
+
+    // ---------- Per periode ----------
+    function renderPeriode() {
+      let tt = 0;
+      let tf = 0;
+      const sel = (x) => (lolos(x.status) ? x.nilai : 0);
+      const rows = semuaPeriode.map((per) => {
+        const r = Store.ringkasanPeriode(db, per);
+        const t = sel(r.tetap);
+        const f = sel(r.freelance);
+        tt += t; tf += f;
+        const sel2 = (x, v) => (v ? `${Fmt.rupiah(v)}${x.status !== 'dibayar' ? `<div>${UI.statusBadge(x.status)}</div>` : ''}` : '<span class="text-muted">-</span>');
+        return `<tr>
+          <td class="fw-medium">${Fmt.periode(per)}</td>
+          <td class="num">${sel2(r.tetap, t)}</td>
+          <td class="num">${sel2(r.freelance, f)}</td>
+          <td class="num fw-semibold">${Fmt.rupiah(t + f)}</td>
+          <td class="small text-muted">${r.historis ? 'Ringkasan sebelum sistem (tanpa rincian)' : `<a href="#" class="no-print" data-lihat="${per}">Lihat per pegawai</a>`}</td>
+        </tr>`;
+      });
+      $('tbodyPeriode').innerHTML = rows.length ? rows.join('') : UI.emptyRow(5);
+      $('tfootPeriode').innerHTML = rows.length ? `<tr class="table-light fw-semibold"><td>Total ${rows.length} periode</td>
+        <td class="num">${Fmt.rupiah(tt)}</td><td class="num">${Fmt.rupiah(tf)}</td><td class="num">${Fmt.rupiah(tt + tf)}</td><td></td></tr>` : '';
+    }
+
+    // ---------- Per pegawai ----------
+    const periodeRinci = semuaPeriode.filter((per) => db.pengajuan.some((p) => p.periode === per));
+    $('fPeriode').innerHTML = periodeRinci.map((p) => `<option value="${p}">${Fmt.periode(p)}</option>`).join('');
+    if (periodeRinci.includes(db.periodeAktif)) $('fPeriode').value = db.periodeAktif;
+
+    function renderPegawai() {
+      const per = $('fPeriode').value;
+      const peng = db.pengajuan.filter((p) => p.periode === per && lolos(p.status))
+        .sort((a, b) => (a.jenis === 'tetap' ? 0 : 1) - (b.jenis === 'tetap' ? 0 : 1));
+      const rows = [];
+      peng.forEach((p) => p.detail.forEach((d) => {
+        const peg = Store.pegawai(d.pegawaiId) || { nama: d.pegawaiId, jabatan: '-' };
+        rows.push({
+          peg, jenis: p.jenis, status: p.status,
+          rincian: p.jenis === 'tetap' ? Fmt.esc(peg.jabatan) : `${Fmt.esc(peg.jabatan)} · ${d.jumlahJob} job`,
+          bruto: p.jenis === 'tetap' ? d.bruto : d.total,
+          potongan: d.potonganKasbon || 0,
+          diterima: d.total,
+          bayar: p.pembayaran,
+        });
+      }));
+      $('tbodyPegawai').innerHTML = rows.length ? rows.map((r) => `
+        <tr>
+          <td><div class="fw-medium">${Fmt.esc(r.peg.nama)}</div><div class="small text-muted">${Fmt.esc(r.peg.nip || '')}</div></td>
+          <td>${r.jenis === 'tetap' ? 'Tetap' : 'Freelance'}</td>
+          <td class="small">${r.rincian}</td>
+          <td class="num">${Fmt.rupiah(r.bruto)}</td>
+          <td class="num">${r.potongan ? '−' + Fmt.rupiah(r.potongan) : '-'}</td>
+          <td class="num fw-semibold">${Fmt.rupiah(r.diterima)}</td>
+          <td class="small">${Fmt.esc(r.peg.bank || '-')} ${Fmt.rekening(r.peg.noRekening)}</td>
+          <td class="small">${r.bayar ? `${Fmt.tanggal(r.bayar.tanggal)}<div class="text-muted">${Fmt.esc(r.bayar.noBukti)}</div>` : UI.statusBadge(r.status)}</td>
+        </tr>`).join('') : UI.emptyRow(8);
+      const s = (k) => rows.reduce((a, r) => a + r[k], 0);
+      $('tfootPegawai').innerHTML = rows.length ? `<tr class="table-light fw-semibold"><td colspan="3">Total ${rows.length} pegawai</td>
+        <td class="num">${Fmt.rupiah(s('bruto'))}</td><td class="num">${s('potongan') ? '−' + Fmt.rupiah(s('potongan')) : '-'}</td>
+        <td class="num">${Fmt.rupiah(s('diterima'))}</td><td colspan="2"></td></tr>` : '';
+      $('infoPegawai').textContent = peng.length ? peng.map((p) => `${p.id} (${UI.jenisPengajuan(p.jenis)})`).join(' · ') : '';
+    }
+
+    function renderKop() {
+      const aktif = document.querySelector('.nav-link.active');
+      $('kopNama').textContent = db.perusahaan.nama;
+      $('kopAlamat').textContent = db.perusahaan.alamat;
+      $('kopJudul').textContent = aktif.dataset.judul;
+      $('kopSub').textContent = (aktif.dataset.bsTarget === '#tabPegawai' ? 'Periode ' + Fmt.periode($('fPeriode').value) : 'Seluruh periode')
+        + (hanyaDibayar() ? ' · hanya yang sudah dibayar' : '');
+      $('kopCetak').textContent = `Dicetak ${Fmt.tanggal(Fmt.hariIni())} oleh ${sesi.nama} (Owner)`;
+    }
+    function renderSemua() { renderPeriode(); renderPegawai(); renderKop(); }
+
+    $('hanyaDibayar').addEventListener('change', renderSemua);
+    $('fPeriode').addEventListener('change', () => { renderPegawai(); renderKop(); });
+    document.querySelectorAll('[data-bs-toggle="tab"]').forEach((b) => b.addEventListener('shown.bs.tab', renderKop));
+    $('btnCetak').addEventListener('click', () => { renderKop(); window.print(); });
+    $('tbodyPeriode').addEventListener('click', (e) => {
+      const a = e.target.closest('[data-lihat]');
+      if (!a) return;
+      e.preventDefault();
+      $('fPeriode').value = a.dataset.lihat;
+      renderPegawai();
+      bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#tabPegawai"]')).show();
+    });
+
+    renderSemua();
+  </script>
+</body>
+</html>

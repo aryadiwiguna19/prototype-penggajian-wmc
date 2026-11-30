@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- A-04: Rekap upah freelance per periode -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="card mb-3">
+          <div class="card-body d-flex flex-wrap align-items-end gap-3">
+            <div>
+              <label class="form-label small text-muted mb-1" for="fPeriode">Periode Rekap</label>
+              <select class="form-select" id="fPeriode" style="min-width:200px"></select>
+            </div>
+            <div id="statusInfo" class="d-flex align-items-center gap-2 pb-1"></div>
+            <div class="ms-auto">
+              <a class="btn btn-outline-primary" href="job-freelance.html"><i class="bi bi-clipboard-plus me-1"></i>Catat Job</a>
+            </div>
+          </div>
+        </div>
+
+        <div id="alertArea"></div>
+        <div class="row g-3 mb-3" id="ringkasan"></div>
+
+        <div class="card">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span><i class="bi bi-collection me-2"></i>Rekap per Pegawai <span id="judulPeriode" class="text-muted fw-normal"></span></span>
+            <div class="ms-auto d-flex gap-2">
+              <button class="btn btn-sm btn-light border" id="btnBukaSemua"><i class="bi bi-arrows-expand me-1"></i>Buka semua</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead><tr>
+                <th style="width:44px"></th><th>Pegawai</th><th>Posisi</th><th class="text-center">Jumlah Job</th><th class="num">Total Upah</th><th>Rekening</th>
+              </tr></thead>
+              <tbody id="tbody"></tbody>
+              <tfoot id="tfoot"></tfoot>
+            </table>
+          </div>
+          <div class="card-footer bg-white d-flex flex-wrap gap-2 align-items-center" id="aksiBawah"></div>
+        </div>
+
+        <div class="card mt-3 d-none" id="cardRiwayat">
+          <div class="card-header"><i class="bi bi-clock-history me-2"></i>Riwayat Pengajuan</div>
+          <div class="card-body"><ul class="list-unstyled small mb-0 timeline" id="riwayat"></ul></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'accounting', active: 'rekap-freelance', title: 'Rekap Upah Freelance' });
+
+    const $ = (id) => document.getElementById(id);
+    let db = Store.get();
+    const terbuka = new Set();   // pegawaiId yang rinciannya sedang dibuka
+
+    const periodeDipilih = () => $('fPeriode').value;
+    const pengajuanIni = () => Store.pengajuanPeriode(db, 'freelance', periodeDipilih());
+    const jobTercatat = () => db.jobFreelance.filter((j) => j.tanggal.startsWith(periodeDipilih()) && j.status === 'tercatat');
+    const jobById = (id) => db.jobFreelance.find((j) => j.id === id);
+
+    function isiPeriode() {
+      const qs = new URLSearchParams(location.search).get('periode');
+      const list = Fmt.daftarPeriode(db.periodeAktif, 6);
+      $('fPeriode').innerHTML = list.map((p) => `<option value="${p}">${Fmt.periode(p)}</option>`).join('');
+      $('fPeriode').value = list.includes(qs) ? qs : db.periodeAktif;
+    }
+
+    /** 'kosong' (belum ada pengajuan, tampilkan pratinjau dari job tercatat) | 'draft' | 'ditolak' | 'terkunci' */
+    function mode() {
+      const p = pengajuanIni();
+      if (!p) return 'kosong';
+      if (p.status === 'draft') return 'draft';
+      if (p.status === 'ditolak') return 'ditolak';
+      return 'terkunci';
+    }
+    function detailAktif() {
+      const p = pengajuanIni();
+      return p ? p.detail : Store.hitungDetailFreelance(jobTercatat());
+    }
+
+    // ---------- Render ----------
+    function render() {
+      db = Store.get();
+      const m = mode();
+      const p = pengajuanIni();
+      const detail = detailAktif();
+      const baru = jobTercatat();
+      const bisaKeluarkan = m === 'draft';
+
+      $('judulPeriode').textContent = '· ' + Fmt.periode(periodeDipilih());
+      $('statusInfo').innerHTML = p
+        ? `<span class="text-muted small">${p.id}</span> ${UI.statusBadge(p.status)}`
+        : (detail.length ? '<span class="badge rounded-pill text-bg-light border">Pratinjau · belum disimpan</span>' : '');
+
+      // Alert kontekstual
+      let alert = '';
+      if (m === 'kosong') {
+        alert = detail.length
+          ? `<div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i>Sistem mengelompokkan <b>${baru.length} job berstatus Tercatat</b> pada ${Fmt.periode(periodeDipilih())} per pegawai. Tarif tiap job berasal dari master tarif Owner. Simpan sebagai draft atau langsung ajukan ke Owner.</div>`
+          : `<div class="alert alert-light border small"><i class="bi bi-inbox me-1"></i>Tidak ada job berstatus Tercatat pada ${Fmt.periode(periodeDipilih())}. <a href="job-freelance.html">Catat job freelance</a> terlebih dahulu.</div>`;
+      } else if (m === 'draft') {
+        if (p.catatanOwner) alert += `<div class="alert alert-warning small"><i class="bi bi-arrow-repeat me-1"></i>Sedang diperbaiki setelah ditolak. Catatan Owner: <b>${Fmt.esc(p.catatanOwner)}</b><br>Keluarkan job yang salah lewat rincian pegawai; job yang dikeluarkan kembali berstatus <b>Tercatat</b> dan dapat dihapus/dicatat ulang.</div>`;
+        alert += `<div class="alert alert-light border small"><i class="bi bi-pencil-square me-1"></i>Draft ${p.id} belum diajukan. Buka rincian pegawai untuk memeriksa atau mengeluarkan job.</div>`;
+      } else if (m === 'ditolak') {
+        alert = `<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2"><i class="bi bi-x-octagon"></i>
+          <div class="flex-grow-1">Pengajuan <b>${p.id}</b> ditolak Owner. Catatan: <b>${Fmt.esc(p.catatanOwner || '-')}</b></div>
+          <button class="btn btn-sm btn-danger" data-aksi="perbaiki"><i class="bi bi-wrench me-1"></i>Perbaiki</button></div>`;
+      } else if (p.status === 'diajukan') {
+        alert = `<div class="alert alert-warning small"><i class="bi bi-hourglass-split me-1"></i>Menunggu persetujuan Owner sejak ${Fmt.tanggal(p.tanggalDiajukan)}. Rekap terkunci.</div>`;
+      } else if (p.status === 'disetujui') {
+        alert = `<div class="alert alert-info small d-flex align-items-center gap-2"><i class="bi bi-patch-check"></i>
+          <span class="flex-grow-1">Disetujui Owner ${Fmt.tanggal(p.tanggalDisetujui)}. Siap diproses pembayarannya.</span>
+          <a class="btn btn-sm btn-primary" href="pembayaran.html"><i class="bi bi-wallet2 me-1"></i>Ke Pembayaran</a></div>`;
+      } else if (p.status === 'dibayar') {
+        alert = `<div class="alert alert-success small d-flex align-items-center gap-2"><i class="bi bi-check-circle"></i>
+          <span class="flex-grow-1">Sudah dibayar ${Fmt.tanggal(p.pembayaran.tanggal)} · No. bukti ${Fmt.esc(p.pembayaran.noBukti)}.</span>
+          ${p.jurnalId ? `<a class="btn btn-sm btn-outline-success" href="jurnal.html?id=${p.jurnalId}"><i class="bi bi-journal-text me-1"></i>Lihat Jurnal ${p.jurnalId}</a>` : ''}</div>`;
+      }
+      if (p && m !== 'kosong' && baru.length && ['draft', 'ditolak'].includes(m)) {
+        alert += `<div class="alert alert-info d-flex flex-wrap align-items-center gap-2 small"><i class="bi bi-plus-circle"></i>
+          <span class="flex-grow-1">Ada <b>${baru.length} job baru</b> berstatus Tercatat pada periode ini yang belum masuk rekap (${Fmt.rupiah(baru.reduce((s, j) => s + j.nominal, 0))}).</span>
+          ${m === 'draft' ? '<button class="btn btn-sm btn-info" data-aksi="tambah-baru"><i class="bi bi-plus-lg me-1"></i>Masukkan ke Rekap</button>' : ''}</div>`;
+      }
+      $('alertArea').innerHTML = alert;
+
+      // Tabel per pegawai + rincian job
+      $('tbody').innerHTML = detail.length ? detail.map((d) => {
+        const peg = Store.pegawai(d.pegawaiId) || { nama: d.pegawaiId, jabatan: '-' };
+        const buka = terbuka.has(d.pegawaiId);
+        const jobs = d.jobIds.map(jobById).filter(Boolean);
+        return `<tr>
+            <td><button class="btn btn-sm btn-light btn-expand" data-toggle-peg="${d.pegawaiId}" aria-expanded="${buka}" aria-label="Rincian ${Fmt.esc(peg.nama)}"><i class="bi bi-chevron-right"></i></button></td>
+            <td><div class="fw-medium">${Fmt.esc(peg.nama)}</div><div class="small text-muted">${Fmt.esc(peg.nip || '')}</div></td>
+            <td>${Fmt.esc(peg.jabatan)}</td>
+            <td class="text-center">${d.jumlahJob}</td>
+            <td class="num fw-semibold">${Fmt.rupiah(d.total)}</td>
+            <td class="small">${Fmt.esc(peg.bank || '-')} ${Fmt.rekening(peg.noRekening)}</td>
+          </tr>
+          <tr class="rincian-job${buka ? '' : ' d-none'}" data-rincian="${d.pegawaiId}"><td></td><td colspan="5" class="py-2">
+            <table class="table table-sm mb-0 bg-transparent">
+              <thead><tr><th>No. Job</th><th>Tanggal</th><th>Jenis Pekerjaan</th><th>Lokasi</th><th class="num">Tarif</th>${bisaKeluarkan ? '<th></th>' : ''}</tr></thead>
+              <tbody>${jobs.map((j) => {
+                const jen = Store.jenis(j.jenisId);
+                return `<tr><td class="text-muted">${j.id}</td><td>${Fmt.tanggal(j.tanggal)}</td><td>${Fmt.esc(jen ? jen.nama : j.jenisId)}</td>
+                  <td>${Fmt.esc(j.lokasi)}</td><td class="num"><i class="bi bi-lock-fill text-muted small me-1" title="Dari master tarif"></i>${Fmt.rupiah(j.nominal)}</td>
+                  ${bisaKeluarkan ? `<td class="text-end"><button class="btn btn-sm btn-outline-danger py-0" data-keluarkan="${j.id}" title="Keluarkan dari rekap"><i class="bi bi-box-arrow-left"></i> Keluarkan</button></td>` : ''}</tr>`;
+              }).join('')}</tbody>
+            </table>
+          </td></tr>`;
+      }).join('') : UI.emptyRow(6);
+
+      const totJob = detail.reduce((s, d) => s + d.jumlahJob, 0);
+      const total = detail.reduce((s, d) => s + d.total, 0);
+      $('tfoot').innerHTML = detail.length ? `<tr class="table-light fw-semibold"><td></td><td colspan="2">Total (${detail.length} pegawai)</td>
+        <td class="text-center">${totJob}</td><td class="num">${Fmt.rupiah(total)}</td><td></td></tr>` : '';
+
+      const kartu = [
+        ['Pegawai Freelance', detail.length + ' orang', 'people', 'primary'],
+        ['Jumlah Job', totJob + ' job', 'clipboard-check', 'info'],
+        ['Total Upah', Fmt.rupiah(total), 'wallet2', 'success'],
+      ];
+      $('ringkasan').innerHTML = kartu.map(([label, val, icon, c]) => `
+        <div class="col-md-4"><div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+          <div class="stat-icon bg-${c}-subtle text-${c}-emphasis"><i class="bi bi-${icon}"></i></div>
+          <div><div class="stat-label">${label}</div><div class="stat-value fs-5">${val}</div></div>
+        </div></div></div>`).join('');
+
+      // Tombol aksi
+      let bawah = '';
+      if (m === 'kosong' && detail.length) {
+        bawah = `<button class="btn btn-light border" data-aksi="simpan"><i class="bi bi-save me-1"></i>Simpan Draft</button>
+          <button class="btn btn-primary" data-aksi="ajukan"><i class="bi bi-send me-1"></i>Ajukan ke Owner</button>`;
+      } else if (m === 'draft') {
+        bawah = `<button class="btn btn-primary" data-aksi="ajukan"${detail.length ? '' : ' disabled'}><i class="bi bi-send me-1"></i>Ajukan ke Owner</button>
+          <button class="btn btn-outline-danger ms-auto" data-aksi="hapus"><i class="bi bi-trash me-1"></i>Hapus Draft</button>`;
+      }
+      $('aksiBawah').innerHTML = bawah;
+      $('aksiBawah').classList.toggle('d-none', !bawah);
+      $('btnBukaSemua').disabled = !detail.length;
+
+      const riw = p ? p.riwayat || [] : [];
+      $('cardRiwayat').classList.toggle('d-none', !riw.length);
+      $('riwayat').innerHTML = riw.map((r) => `<li><span class="text-muted">${Fmt.tanggal(r.tanggal)}</span> · <b>${Fmt.esc(r.aksi)}</b> <span class="text-muted">oleh ${Fmt.esc(r.oleh)}</span></li>`).join('');
+    }
+
+    // ---------- Helper simpan ----------
+    /** Tandai job sebagai 'direkap' milik pengajuan p, lalu hitung ulang detail & total */
+    function masukkanJob(p, jobs) {
+      jobs.forEach((j) => { j.status = 'direkap'; j.pengajuanId = p.id; });
+      hitungUlang(p);
+    }
+    function hitungUlang(p) {
+      p.detail = Store.hitungDetailFreelance(db.jobFreelance.filter((j) => j.pengajuanId === p.id));
+      Store.hitungTotal(p);
+    }
+    function buatPengajuan() {
+      const p = {
+        id: Store.nextId(db, 'PG'), jenis: 'freelance', periode: periodeDipilih(), status: 'draft',
+        detail: [], total: 0, dibuatOleh: sesi.username, tanggalDibuat: Fmt.hariIni(), tanggalDiajukan: null,
+        disetujuiOleh: null, tanggalDisetujui: null, catatanOwner: '', pembayaran: null, jurnalId: null, riwayat: [],
+      };
+      Store.catatRiwayat(p, 'Draft dibuat', sesi.username);
+      db.pengajuan.push(p);
+      masukkanJob(p, jobTercatat());
+      return p;
+    }
+
+    // ---------- Aksi ----------
+    document.addEventListener('click', async (e) => {
+      const tog = e.target.closest('[data-toggle-peg]');
+      if (tog) {
+        const id = tog.dataset.togglePeg;
+        terbuka.has(id) ? terbuka.delete(id) : terbuka.add(id);
+        tog.setAttribute('aria-expanded', terbuka.has(id));
+        document.querySelector(`[data-rincian="${id}"]`).classList.toggle('d-none', !terbuka.has(id));
+        return;
+      }
+
+      const kel = e.target.closest('[data-keluarkan]');
+      if (kel) {
+        const j = jobById(kel.dataset.keluarkan);
+        const ok = await UI.confirm({
+          title: 'Keluarkan job dari rekap?',
+          body: `Job <b>${j.id}</b> (${Fmt.rupiah(j.nominal)}) akan dikeluarkan dari rekap dan kembali berstatus <b>Tercatat</b>.`,
+          okText: 'Keluarkan', okClass: 'btn-danger',
+        });
+        if (!ok) return;
+        db = Store.get();
+        const p = pengajuanIni();
+        Store.lepasJob(db, p.id, [j.id]);
+        hitungUlang(p);
+        Store.catatRiwayat(p, `Job ${j.id} dikeluarkan dari rekap`, sesi.username);
+        Store.save(db);
+        render();
+        UI.toast(`${j.id} dikeluarkan dari ${p.id}`);
+        return;
+      }
+
+      const btn = e.target.closest('[data-aksi]');
+      if (!btn) return;
+      const aksi = btn.dataset.aksi;
+      const periode = periodeDipilih();
+
+      if (aksi === 'simpan') {
+        db = Store.get();
+        const p = buatPengajuan();
+        Store.save(db);
+        render();
+        UI.toast(`${p.id} disimpan sebagai draft · ${Fmt.rupiah(p.total)}`);
+      }
+
+      if (aksi === 'ajukan') {
+        const detail = detailAktif();
+        const total = detail.reduce((s, d) => s + d.total, 0);
+        const jml = detail.reduce((s, d) => s + d.jumlahJob, 0);
+        const ok = await UI.confirm({
+          title: 'Ajukan ke Owner?',
+          body: `Rekap upah freelance <b>${Fmt.periode(periode)}</b>: ${detail.length} pegawai, ${jml} job, total <b>${Fmt.rupiah(total)}</b> akan diajukan ke Owner.<br><span class="small text-muted">Setelah diajukan, job pada rekap ini terkunci dan tidak dapat diubah atau dihapus.</span>`,
+          okText: 'Ajukan',
+        });
+        if (!ok) return;
+        db = Store.get();
+        const p = pengajuanIni() || buatPengajuan();
+        p.tanggalDiajukan = Fmt.hariIni();
+        Store.ubahStatus(p, 'diajukan', 'Diajukan', sesi.username);
+        Store.save(db);
+        render();
+        UI.toast(`${p.id} diajukan ke Owner`);
+      }
+
+      if (aksi === 'tambah-baru') {
+        db = Store.get();
+        const p = pengajuanIni();
+        const baru = jobTercatat();
+        masukkanJob(p, baru);
+        Store.catatRiwayat(p, `${baru.length} job baru dimasukkan ke rekap`, sesi.username);
+        Store.save(db);
+        render();
+        UI.toast(`${baru.length} job dimasukkan ke ${p.id}`);
+      }
+
+      if (aksi === 'hapus') {
+        const p = pengajuanIni();
+        const ok = await UI.confirm({
+          title: 'Hapus draft rekap?',
+          body: `Draft <b>${p.id}</b> akan dihapus. Semua job di dalamnya kembali berstatus <b>Tercatat</b>.`,
+          okText: 'Hapus', okClass: 'btn-danger',
+        });
+        if (!ok) return;
+        db = Store.get();
+        Store.lepasJob(db, p.id);
+        db.pengajuan = db.pengajuan.filter((x) => x.id !== p.id);
+        Store.save(db);
+        render();
+        UI.toast(`${p.id} dihapus, job dikembalikan ke Tercatat`);
+      }
+
+      if (aksi === 'perbaiki') {
+        const p = pengajuanIni();
+        const ok = await UI.confirm({
+          title: 'Perbaiki rekap?',
+          body: `Pengajuan <b>${p.id}</b> akan dikembalikan ke status <b>Draft</b>. Anda dapat mengeluarkan job yang salah atau menambahkan job baru, lalu mengajukan ulang.`,
+          okText: 'Perbaiki',
+        });
+        if (!ok) return;
+        db = Store.get();
+        Store.ubahStatus(pengajuanIni(), 'draft', 'Diperbaiki (kembali ke draft)', sesi.username);
+        Store.save(db);
+        render();
+        UI.toast(`${p.id} kembali ke draft`);
+      }
+    });
+
+    $('btnBukaSemua').addEventListener('click', () => {
+      const ids = detailAktif().map((d) => d.pegawaiId);
+      const semuaTerbuka = ids.every((id) => terbuka.has(id));
+      ids.forEach((id) => (semuaTerbuka ? terbuka.delete(id) : terbuka.add(id)));
+      $('btnBukaSemua').innerHTML = semuaTerbuka
+        ? '<i class="bi bi-arrows-expand me-1"></i>Buka semua' : '<i class="bi bi-arrows-collapse me-1"></i>Tutup semua';
+      render();
+    });
+    $('fPeriode').addEventListener('change', () => { terbuka.clear(); render(); });
+
+    isiPeriode();
+    render();
+  </script>
+</body>
+</html>

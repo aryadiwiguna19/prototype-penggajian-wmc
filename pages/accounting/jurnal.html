@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- A-06: Buku jurnal umum (dibentuk otomatis dari pembayaran) -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <!-- Kop untuk cetak -->
+        <div class="d-none d-print-block text-center mb-3">
+          <div class="fw-bold fs-5" id="kopNama"></div>
+          <div class="small" id="kopAlamat"></div>
+          <div class="fw-semibold mt-2">JURNAL UMUM</div>
+          <div class="small" id="kopPeriode"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2 no-print">
+            <span><i class="bi bi-journal-text me-2"></i>Buku Jurnal</span>
+            <div class="ms-auto d-flex gap-2">
+              <select class="form-select form-select-sm" id="filterPeriode" aria-label="Periode" style="width:auto"></select>
+              <button class="btn btn-sm btn-outline-primary" id="btnCetak"><i class="bi bi-printer me-1"></i>Cetak</button>
+            </div>
+          </div>
+          <div class="card-body py-2 small text-muted border-bottom no-print">
+            <i class="bi bi-lightning-charge-fill text-warning me-1"></i>Jurnal dibentuk otomatis oleh sistem saat pembayaran diproses. Accounting tidak menginput jurnal secara manual.
+          </div>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0 table-jurnal">
+              <thead><tr><th>Tanggal</th><th>No. Bukti</th><th>Keterangan</th><th>Akun</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead>
+              <tbody id="tbody"></tbody>
+              <tfoot id="tfoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'accounting', active: 'jurnal', title: 'Jurnal Umum' });
+
+    const $ = (id) => document.getElementById(id);
+    const db = Store.get();
+    const sorotId = new URLSearchParams(location.search).get('id');
+
+    function isiPeriode() {
+      const bulanJurnal = db.jurnal.map((j) => j.tanggal.slice(0, 7));
+      const list = Array.from(new Set(Fmt.daftarPeriode(db.periodeAktif, 6).concat(bulanJurnal))).sort().reverse();
+      $('filterPeriode').innerHTML = '<option value="">Semua periode</option>' +
+        list.map((p) => `<option value="${p}">${Fmt.periode(p)}</option>`).join('');
+      const target = db.jurnal.find((j) => j.id === sorotId);
+      // Default: periode aktif; bila belum ada jurnal di periode itu, bulan terakhir yang punya jurnal
+      const terakhir = bulanJurnal.slice().sort().pop();
+      const adaAktif = bulanJurnal.includes(db.periodeAktif);
+      $('filterPeriode').value = target ? target.tanggal.slice(0, 7) : (adaAktif || !terakhir ? db.periodeAktif : terakhir);
+    }
+
+    function render() {
+      const periode = $('filterPeriode').value;
+      const list = db.jurnal
+        .filter((j) => !periode || j.tanggal.startsWith(periode))
+        .sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.id.localeCompare(b.id));
+
+      $('tbody').innerHTML = list.length ? UI.jurnalRows(list, sorotId) : UI.emptyRow(6);
+
+      const td = list.reduce((s, j) => s + j.baris.reduce((a, b) => a + b.debit, 0), 0);
+      const tk = list.reduce((s, j) => s + j.baris.reduce((a, b) => a + b.kredit, 0), 0);
+      $('tfoot').innerHTML = list.length ? `<tr class="table-light fw-semibold">
+        <td colspan="4">Total ${list.length} jurnal
+          ${td === tk ? '<span class="badge text-bg-success ms-2"><i class="bi bi-check2 me-1"></i>Seimbang</span>' : '<span class="badge text-bg-danger ms-2">Tidak seimbang</span>'}</td>
+        <td class="num">${Fmt.rupiah(td)}</td><td class="num">${Fmt.rupiah(tk)}</td></tr>` : '';
+
+      $('kopNama').textContent = db.perusahaan.nama;
+      $('kopAlamat').textContent = db.perusahaan.alamat;
+      $('kopPeriode').textContent = periode ? 'Periode ' + Fmt.periode(periode) : 'Semua periode';
+    }
+
+    $('filterPeriode').addEventListener('change', render);
+    $('btnCetak').addEventListener('click', () => window.print());
+
+    isiPeriode();
+    render();
+    if (sorotId) {
+      const row = document.getElementById('row-' + sorotId);
+      if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  </script>
+</body>
+</html>

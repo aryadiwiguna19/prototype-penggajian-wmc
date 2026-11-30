@@ -1,0 +1,190 @@
+/**
+ * Store — penyimpanan data dummy di localStorage.
+ * Pakai:  const db = Store.get();  ...ubah db...;  Store.save(db);
+ */
+(function () {
+  const KEY = 'wmc_proto_db_v1';
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  let mem = null; // fallback bila localStorage tidak tersedia
+
+  function read() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return mem; }
+  }
+  function write(db) {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { mem = db; }
+  }
+
+  const Store = {
+    get() {
+      let db = read();
+      if (!db || db.versi !== window.SEED.versi) {
+        db = clone(window.SEED);
+        write(db);
+      }
+      return db;
+    },
+    save(db) { write(db); },
+    reset() { const db = clone(window.SEED); write(db); return db; },
+
+    /**
+     * Membuat ID baru dengan menaikkan counter di db yang SAMA yang nanti disimpan.
+     * nextId(db, 'JOB') → 'JOB-0028'.  nextId(db, 'F', {sep:'', pad:3}) → 'F011'
+     */
+    nextId(db, prefix, opt) {
+      const o = Object.assign({ sep: '-', pad: 4 }, opt || {});
+      db.counters[prefix] = (db.counters[prefix] || 0) + 1;
+      return prefix + o.sep + String(db.counters[prefix]).padStart(o.pad, '0');
+    },
+
+    // ---------- Helper query ----------
+    pegawai(id) { return Store.get().pegawai.find((p) => p.id === id); },
+    jenis(id) { return Store.get().jenisPekerjaan.find((j) => j.id === id); },
+    akun(kode) { return Store.get().akun.find((a) => a.kode === kode); },
+    komponen(pegawaiId) { return Store.get().komponenGaji.find((k) => k.pegawaiId === pegawaiId); },
+
+    /** Tarif aktif untuk jenis pekerjaan × posisi, atau undefined */
+    cariTarif(jenisId, posisi) {
+      return Store.get().tarif.find((t) => t.jenisId === jenisId && t.posisi === posisi && t.aktif);
+    },
+    /** Daftar jenis pekerjaan yang punya tarif aktif untuk posisi tsb */
+    jenisUntukPosisi(posisi) {
+      const db = Store.get();
+      const ids = db.tarif.filter((t) => t.posisi === posisi && t.aktif).map((t) => t.jenisId);
+      return db.jenisPekerjaan.filter((j) => j.aktif && ids.includes(j.id));
+    },
+    jobPeriode(periode) {
+      return Store.get().jobFreelance.filter((j) => j.tanggal.startsWith(periode));
+    },
+    pengajuanAktif(jenis, periode) {
+      return Store.get().pengajuan.find((p) => p.jenis === jenis && p.periode === periode && p.status !== 'ditolak');
+    },
+    /** Pengajuan terakhir (status apa pun) untuk jenis × periode di db yang diberikan */
+    pengajuanPeriode(db, jenis, periode) {
+      const list = db.pengajuan.filter((p) => p.jenis === jenis && p.periode === periode);
+      return list[list.length - 1];
+    },
+
+    // ---------- Helper pengajuan ----------
+    /** Ubah status + catat riwayat. Tidak menyimpan; panggil Store.save(db) sesudahnya. */
+    ubahStatus(pengajuan, status, aksi, oleh) {
+      pengajuan.status = status;
+      Store.catatRiwayat(pengajuan, aksi, oleh);
+    },
+    catatRiwayat(pengajuan, aksi, oleh) {
+      const tgl = window.Fmt ? Fmt.hariIni() : new Date().toISOString().slice(0, 10);
+      pengajuan.riwayat = pengajuan.riwayat || [];
+      pengajuan.riwayat.push({ tanggal: tgl, oleh: oleh || '-', aksi });
+    },
+    /** Kembalikan job milik pengajuan ke status 'tercatat'. jobIds opsional (default: semua). */
+    lepasJob(db, pengajuanId, jobIds) {
+      db.jobFreelance.forEach((j) => {
+        if (j.pengajuanId === pengajuanId && (!jobIds || jobIds.includes(j.id))) {
+          j.status = 'tercatat';
+          j.pengajuanId = null;
+        }
+      });
+    },
+    /** Kelompokkan daftar job per pegawai → detail pengajuan freelance */
+    hitungDetailFreelance(jobs) {
+      const map = {};
+      jobs.slice().sort((a, b) => a.tanggal.localeCompare(b.tanggal)).forEach((j) => {
+        if (!map[j.pegawaiId]) map[j.pegawaiId] = { pegawaiId: j.pegawaiId, jobIds: [], jumlahJob: 0, total: 0 };
+        map[j.pegawaiId].jobIds.push(j.id);
+        map[j.pegawaiId].jumlahJob += 1;
+        map[j.pegawaiId].total += j.nominal;
+      });
+      return Object.values(map).sort((a, b) => a.pegawaiId.localeCompare(b.pegawaiId));
+    },
+    /** Hitung detail gaji tetap dari komponen gaji pegawai tetap aktif. potongan = {pegawaiId: nominal} */
+    hitungDetailTetap(db, potongan) {
+      return db.pegawai.filter((p) => p.status === 'tetap' && p.aktif).map((p) => {
+        const k = db.komponenGaji.find((x) => x.pegawaiId === p.id);
+        if (!k) return null;
+        const pot = (potongan && potongan[p.id]) || 0;
+        const bruto = k.gajiPokok + k.tunjanganJabatan + k.tunjanganMakanTransport;
+        return {
+          pegawaiId: p.id, gajiPokok: k.gajiPokok, tunjanganJabatan: k.tunjanganJabatan,
+          tunjanganMakanTransport: k.tunjanganMakanTransport, potonganKasbon: pot, bruto, total: bruto - pot,
+        };
+      }).filter(Boolean);
+    },
+    /**
+     * Ringkasan nilai penggajian satu periode per jenis.
+     * Memakai pengajuan (selain draft/ditolak); bila tidak ada, memakai db.ringkasanHistoris (dianggap dibayar).
+     * → { tetap:{nilai,status}, freelance:{nilai,status}, historis:boolean }
+     */
+    ringkasanPeriode(db, periode) {
+      const hist = (db.ringkasanHistoris || []).find((h) => h.periode === periode);
+      const satu = (jenis) => {
+        const p = Store.pengajuanPeriode(db, jenis, periode);
+        if (p && p.status !== 'draft' && p.status !== 'ditolak') return { nilai: p.total, status: p.status, pengajuanId: p.id };
+        if (hist) return { nilai: hist[jenis], status: 'dibayar', pengajuanId: null };
+        return { nilai: 0, status: p ? p.status : null, pengajuanId: p ? p.id : null };
+      };
+      return { tetap: satu('tetap'), freelance: satu('freelance'), historis: !!hist };
+    },
+
+    /** Hitung ulang total pengajuan dari detail */
+    hitungTotal(pengajuan) {
+      pengajuan.total = pengajuan.detail.reduce((s, d) => s + d.total, 0);
+      return pengajuan.total;
+    },
+
+    /**
+     * Buat jurnal otomatis dari pengajuan yang dibayar.
+     * Mengubah db yang diberikan (tidak menyimpan) dan mengembalikan objek jurnal.
+     * bayar = { tanggal:'2026-11-30', akunKas:'1-101'|'1-102', noBukti:'BKK-...' }
+     */
+    buatJurnalPembayaran(db, pengajuan, bayar) {
+      const sum = (k) => pengajuan.detail.reduce((s, d) => s + (d[k] || 0), 0);
+      const namaPeriode = window.Fmt ? Fmt.periode(pengajuan.periode) : pengajuan.periode;
+      let baris;
+      let ket;
+      if (pengajuan.jenis === 'tetap') {
+        const pot = sum('potonganKasbon');
+        baris = [{ akun: '5-101', debit: sum('bruto'), kredit: 0 }];
+        if (pot > 0) baris.push({ akun: '1-130', debit: 0, kredit: pot });
+        baris.push({ akun: bayar.akunKas, debit: 0, kredit: sum('total') });
+        ket = 'Pembayaran gaji pegawai tetap periode ' + namaPeriode;
+      } else {
+        baris = [
+          { akun: '5-102', debit: sum('total'), kredit: 0 },
+          { akun: bayar.akunKas, debit: 0, kredit: sum('total') },
+        ];
+        ket = 'Pembayaran upah freelance periode ' + namaPeriode;
+      }
+      db.counters.JU = (db.counters.JU || 0) + 1;
+      const j = {
+        id: 'JU-' + String(db.counters.JU).padStart(4, '0'),
+        tanggal: bayar.tanggal, noBukti: bayar.noBukti, keterangan: ket,
+        pengajuanId: pengajuan.id, otomatis: true, baris,
+      };
+      db.jurnal.push(j);
+      return j;
+    },
+
+    /**
+     * Pembayaran (pengajuan berstatus dibayar) milik satu pegawai, terbaru dulu.
+     * → [{ pengajuan, detail }]  — detail = baris milik pegawai itu saja
+     */
+    pembayaranPegawai(db, pegawaiId) {
+      return db.pengajuan
+        .filter((p) => p.status === 'dibayar' && p.pembayaran)
+        .map((p) => ({ pengajuan: p, detail: p.detail.find((d) => d.pegawaiId === pegawaiId) }))
+        .filter((x) => x.detail)
+        .sort((a, b) => b.pengajuan.pembayaran.tanggal.localeCompare(a.pengajuan.pembayaran.tanggal));
+    },
+
+    /** true jika total debit = total kredit */
+    jurnalSeimbang(j) {
+      const d = j.baris.reduce((s, b) => s + b.debit, 0);
+      const k = j.baris.reduce((s, b) => s + b.kredit, 0);
+      return d === k;
+    },
+  };
+
+  window.Store = Store;
+})();

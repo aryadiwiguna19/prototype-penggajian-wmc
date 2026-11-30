@@ -1,0 +1,11 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Vercel
+.vercel
+
+# Lain-lain
+node_modules/
+*.log

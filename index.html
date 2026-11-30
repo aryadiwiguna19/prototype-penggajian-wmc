@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masuk · SI Penggajian WMC</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div class="login-wrap">
+    <section class="login-side">
+      <div>
+        <div class="logo-tile logo-tile-lg mb-3"><img src="assets/images/logo.jpeg" alt="Logo Wira Medical Care"></div>
+        <div class="fw-semibold fs-5 text-white">CV Wira Medical Care</div>
+        <div class="small opacity-75">Sistem Informasi Penggajian Karyawan &amp; Penjurnalan</div>
+      </div>
+      <div>
+        <h2 class="fw-bold text-white mb-3">Penggajian yang tercatat, disetujui, dan langsung terjurnal.</h2>
+        <ul class="list-unstyled opacity-75">
+          <li class="mb-2"><i class="bi bi-check2-circle me-2"></i>Tarif job freelance diambil dari data master</li>
+          <li class="mb-2"><i class="bi bi-check2-circle me-2"></i>Pembayaran diproses setelah disetujui Owner</li>
+          <li class="mb-2"><i class="bi bi-check2-circle me-2"></i>Jurnal terbentuk otomatis dari pembayaran</li>
+        </ul>
+      </div>
+      <div class="small opacity-50"></div>
+    </section>
+
+    <main class="login-main">
+      <div style="width:100%;max-width:440px">
+        <h1 class="h4 fw-bold mb-1">Masuk</h1>
+        <p class="text-muted mb-4">Pilih akun demo atau masukkan username.</p>
+
+        <div class="row g-2 mb-4" id="roleCards"></div>
+
+        <form id="loginForm" novalidate>
+          <div class="mb-3">
+            <label class="form-label" for="username">Username</label>
+            <input class="form-control" id="username" autocomplete="username" placeholder="mis. accounting">
+            <div class="invalid-feedback">Username tidak ditemukan. Gunakan salah satu akun demo di atas.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="password">Password</label>
+            <input class="form-control" id="password" type="password" placeholder="Tidak diperlukan pada prototype" disabled>
+          </div>
+          <button class="btn btn-primary w-100" type="submit">Masuk</button>
+        </form>
+
+        <hr class="my-4">
+        <button class="btn btn-outline-secondary btn-sm" id="btnReset"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset Data Demo</button>
+        <span class="small text-muted ms-2">Klik sebelum setiap sesi pengujian.</span>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    const ICON = { owner: 'person-workspace', hrd: 'people', accounting: 'calculator', pegawai: 'person' };
+    const db = Store.get();
+
+    function masuk(user) {
+      Layout.login(user);
+      location.href = `pages/${user.role}/dashboard.html`;
+    }
+
+    document.getElementById('roleCards').innerHTML = db.users.map((u) => {
+      const sub = u.pegawaiId ? (Store.pegawai(u.pegawaiId).status === 'tetap' ? 'Pegawai Tetap' : 'Pegawai Freelance') : Layout.ROLE_LABEL[u.role];
+      return `<div class="col-6">
+        <div class="card role-card h-100" tabindex="0" data-user="${u.username}">
+          <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
+            <i class="bi bi-${ICON[u.role]} fs-5 text-primary"></i>
+            <div class="lh-sm"><div class="fw-semibold small">${sub}</div><div class="text-muted" style="font-size:.75rem">${u.username}</div></div>
+          </div></div></div>`;
+    }).join('');
+
+    document.querySelectorAll('.role-card').forEach((c) => {
+      const go = () => masuk(db.users.find((u) => u.username === c.dataset.user));
+      c.addEventListener('click', go);
+      c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('username');
+      const user = db.users.find((u) => u.username === input.value.trim().toLowerCase());
+      if (!user) { input.classList.add('is-invalid'); return; }
+      masuk(user);
+    });
+    document.getElementById('username').addEventListener('input', (e) => e.target.classList.remove('is-invalid'));
+
+    document.getElementById('btnReset').addEventListener('click', async () => {
+      const ok = await UI.confirm({ title: 'Reset data demo?', body: 'Semua perubahan (job, pengajuan, pembayaran, jurnal) akan dikembalikan ke data awal.', okText: 'Reset', okClass: 'btn-danger' });
+      if (ok) { Store.reset(); UI.toast('Data demo dikembalikan ke kondisi awal'); }
+    });
+  </script>
+</body>
+</html>

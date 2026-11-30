@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- A-07: Semua pengajuan pembayaran + status + catatan Owner -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="row g-3 mb-3" id="ringkasan"></div>
+
+        <div class="card">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span><i class="bi bi-send-check me-2"></i>Daftar Pengajuan Pembayaran</span>
+            <div class="ms-auto d-flex gap-2">
+              <select class="form-select form-select-sm" id="filterJenis" aria-label="Jenis" style="width:auto">
+                <option value="">Semua jenis</option>
+                <option value="tetap">Gaji Pegawai Tetap</option>
+                <option value="freelance">Upah Freelance</option>
+              </select>
+              <select class="form-select form-select-sm" id="filterStatus" aria-label="Status" style="width:auto">
+                <option value="">Semua status</option>
+                <option value="draft">Draft</option>
+                <option value="diajukan">Diajukan</option>
+                <option value="disetujui">Disetujui</option>
+                <option value="ditolak">Ditolak</option>
+                <option value="dibayar">Dibayar</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead><tr>
+                <th>No. Pengajuan</th><th>Jenis</th><th>Periode</th><th class="text-center">Pegawai</th><th class="num">Total</th>
+                <th>Diajukan</th><th>Status</th><th>Catatan Owner</th><th></th>
+              </tr></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'accounting', active: 'pengajuan', title: 'Status Pengajuan' });
+
+    const $ = (id) => document.getElementById(id);
+    let db = Store.get();
+    const halamanJenis = (p) => (p.jenis === 'tetap' ? 'gaji-tetap.html' : 'rekap-freelance.html');
+
+    function aksiBaris(p) {
+      const detail = `<button class="btn btn-sm btn-light border" data-detail="${p.id}" title="Rincian"><i class="bi bi-eye"></i></button>`;
+      let utama = '';
+      if (p.status === 'ditolak') utama = `<button class="btn btn-sm btn-danger" data-perbaiki="${p.id}"><i class="bi bi-wrench me-1"></i>Perbaiki</button>`;
+      if (p.status === 'draft') utama = `<a class="btn btn-sm btn-outline-primary" href="${halamanJenis(p)}?periode=${p.periode}"><i class="bi bi-pencil me-1"></i>Lanjutkan</a>`;
+      if (p.status === 'disetujui') utama = '<a class="btn btn-sm btn-primary" href="pembayaran.html"><i class="bi bi-wallet2 me-1"></i>Bayar</a>';
+      if (p.status === 'dibayar' && p.jurnalId) utama = `<a class="btn btn-sm btn-outline-success" href="jurnal.html?id=${p.jurnalId}"><i class="bi bi-journal-text me-1"></i>${p.jurnalId}</a>`;
+      return `<div class="d-flex gap-1 justify-content-end text-nowrap">${utama}${detail}</div>`;
+    }
+
+    function render() {
+      db = Store.get();
+      const jenis = $('filterJenis').value;
+      const status = $('filterStatus').value;
+      const semua = db.pengajuan;   // semua pengajuan disusun oleh peran Accounting
+      const rows = semua
+        .filter((p) => (!jenis || p.jenis === jenis) && (!status || p.status === status))
+        .sort((a, b) => b.periode.localeCompare(a.periode) || b.id.localeCompare(a.id));
+
+      $('tbody').innerHTML = rows.length ? rows.map((p) => `
+        <tr class="${p.status === 'ditolak' ? 'table-danger' : ''}">
+          <td class="fw-medium">${p.id}</td>
+          <td>${UI.jenisPengajuan(p.jenis)}</td>
+          <td>${Fmt.periode(p.periode)}</td>
+          <td class="text-center">${p.detail.length}</td>
+          <td class="num">${Fmt.rupiah(p.total)}</td>
+          <td class="small">${p.tanggalDiajukan ? Fmt.tanggal(p.tanggalDiajukan) : '<span class="text-muted">-</span>'}</td>
+          <td>${UI.statusBadge(p.status)}</td>
+          <td class="small" style="max-width:240px">${p.status === 'ditolak' && p.catatanOwner
+            ? `<span class="text-danger"><i class="bi bi-chat-left-text me-1"></i>${Fmt.esc(p.catatanOwner)}</span>` : '<span class="text-muted">-</span>'}</td>
+          <td>${aksiBaris(p)}</td>
+        </tr>`).join('') : UI.emptyRow(9);
+
+      const hitung = (s) => semua.filter((p) => p.status === s).length;
+      const kartu = [
+        ['Draft', hitung('draft'), 'pencil-square', 'secondary'],
+        ['Menunggu Owner', hitung('diajukan'), 'hourglass-split', 'warning'],
+        ['Ditolak', hitung('ditolak'), 'x-octagon', 'danger'],
+        ['Siap Dibayar', hitung('disetujui'), 'patch-check', 'info'],
+        ['Dibayar', hitung('dibayar'), 'check-circle', 'success'],
+      ];
+      $('ringkasan').innerHTML = kartu.map(([label, n, icon, c]) => `
+        <div class="col-6 col-md-4 col-xl"><div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+          <div class="stat-icon bg-${c}-subtle text-${c}-emphasis"><i class="bi bi-${icon}"></i></div>
+          <div><div class="stat-label">${label}</div><div class="stat-value">${n}</div></div>
+        </div></div></div>`).join('');
+    }
+
+    document.addEventListener('click', async (e) => {
+      const d = e.target.closest('[data-detail]');
+      if (d) {
+        const p = db.pengajuan.find((x) => x.id === d.dataset.detail);
+        UI.modal({ title: `Rincian ${p.id}`, body: UI.detailPengajuan(p), size: 'xl' });
+        return;
+      }
+      const f = e.target.closest('[data-perbaiki]');
+      if (f) {
+        const p = db.pengajuan.find((x) => x.id === f.dataset.perbaiki);
+        const ok = await UI.confirm({
+          title: 'Perbaiki pengajuan?',
+          body: `Pengajuan <b>${p.id}</b> (${UI.jenisPengajuan(p.jenis)} ${Fmt.periode(p.periode)}) akan dikembalikan ke <b>Draft</b>.<br>
+            <div class="alert alert-danger small py-2 mt-2 mb-0"><b>Catatan Owner:</b> ${Fmt.esc(p.catatanOwner || '-')}</div>`,
+          okText: 'Perbaiki',
+        });
+        if (!ok) return;
+        db = Store.get();
+        const x = db.pengajuan.find((y) => y.id === p.id);
+        Store.ubahStatus(x, 'draft', 'Diperbaiki (kembali ke draft)', sesi.username);
+        Store.save(db);
+        location.href = `${halamanJenis(x)}?periode=${x.periode}`;
+      }
+    });
+    ['filterJenis', 'filterStatus'].forEach((id) => $(id).addEventListener('change', render));
+
+    const qsStatus = new URLSearchParams(location.search).get('status');
+    if (qsStatus) $('filterStatus').value = qsStatus;
+    render();
+  </script>
+</body>
+</html>

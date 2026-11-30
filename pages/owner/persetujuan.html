@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- O-03: Persetujuan pengajuan pembayaran -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="row g-3">
+          <!-- Daftar pengajuan -->
+          <div class="col-xxl-4">
+            <div class="card">
+              <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                <span><i class="bi bi-inboxes me-2"></i>Daftar Pengajuan</span>
+                <select class="form-select form-select-sm ms-auto" id="filterStatus" aria-label="Filter status" style="width:auto">
+                  <option value="diajukan">Menunggu persetujuan</option>
+                  <option value="disetujui">Disetujui</option>
+                  <option value="ditolak">Ditolak</option>
+                  <option value="dibayar">Dibayar</option>
+                  <option value="">Semua (kecuali draft)</option>
+                </select>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead><tr><th>Pengajuan</th><th class="num">Total</th><th>Status</th></tr></thead>
+                  <tbody id="tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detail -->
+          <div class="col-xxl-8">
+            <div class="card" id="cardDetail">
+              <div class="card-header d-flex align-items-center">
+                <span><i class="bi bi-file-earmark-text me-2"></i>Detail Pengajuan</span>
+              </div>
+              <div class="px-3 py-2 border-bottom bg-body-tertiary d-flex flex-wrap gap-2 d-none" id="aksi">
+                <button class="btn btn-primary" id="btnSetujui"><i class="bi bi-check2-circle me-1"></i>Setujui</button>
+                <button class="btn btn-outline-danger" id="btnTolak"><i class="bi bi-x-circle me-1"></i>Tolak</button>
+                <span class="small text-muted ms-auto align-self-center"><i class="bi bi-info-circle me-1"></i>Owner tidak dapat mengubah perhitungan.</span>
+              </div>
+              <div class="card-body" id="detail"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal tolak -->
+  <div class="modal fade" id="modalTolak" tabindex="-1" aria-labelledby="modalTolakTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <form id="formTolak" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTolakTitle"><i class="bi bi-x-octagon me-2 text-danger"></i>Tolak Pengajuan</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2" id="tolakInfo"></p>
+          <label class="form-label" for="tCatatan">Catatan alasan penolakan <span class="text-danger">*</span></label>
+          <textarea class="form-control" id="tCatatan" rows="3" placeholder="mis. Tarif job JOB-0021 perlu dicek ulang" required></textarea>
+          <div class="invalid-feedback">Catatan wajib diisi (minimal 5 karakter) agar Accounting tahu apa yang harus diperbaiki.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-danger"><i class="bi bi-x-circle me-1"></i>Tolak Pengajuan</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'owner', active: 'persetujuan', title: 'Persetujuan Pembayaran' });
+
+    const $ = (id) => document.getElementById(id);
+    let db = Store.get();
+    let dipilih = new URLSearchParams(location.search).get('id');
+    const modalTolak = new bootstrap.Modal($('modalTolak'));
+
+    if (dipilih) {
+      const p = db.pengajuan.find((x) => x.id === dipilih);
+      if (p && p.status !== 'diajukan') $('filterStatus').value = p.status === 'draft' ? '' : p.status;
+    }
+
+    /** Pemeriksaan otomatis (pengendalian internal) — hasil: [{ok, teks}] */
+    function periksa(p) {
+      const hasil = [];
+      if (p.jenis === 'freelance') {
+        let beda = [];
+        p.detail.forEach((d) => d.jobIds.forEach((id) => {
+          const j = db.jobFreelance.find((x) => x.id === id);
+          const t = j && db.tarif.find((x) => x.id === j.tarifId);
+          if (!j || !t || t.nominal !== j.nominal || t.jenisId !== j.jenisId || t.posisi !== j.posisi) beda.push(id);
+        }));
+        const jml = p.detail.reduce((s, d) => s + d.jumlahJob, 0);
+        hasil.push(beda.length
+          ? { ok: false, teks: `Tarif ${beda.join(', ')} tidak sama dengan master tarif.` }
+          : { ok: true, teks: `Tarif ${jml} job sesuai master tarif yang Anda tetapkan.` });
+        const dobel = p.detail.length !== new Set(p.detail.map((d) => d.pegawaiId)).size;
+        if (dobel) hasil.push({ ok: false, teks: 'Ada pegawai tercatat lebih dari sekali.' });
+      } else {
+        const beda = p.detail.filter((d) => {
+          const k = db.komponenGaji.find((x) => x.pegawaiId === d.pegawaiId);
+          return !k || k.gajiPokok !== d.gajiPokok || k.tunjanganJabatan !== d.tunjanganJabatan || k.tunjanganMakanTransport !== d.tunjanganMakanTransport;
+        });
+        hasil.push(beda.length
+          ? { ok: false, teks: `Komponen gaji ${beda.length} pegawai berbeda dengan data HRD saat ini.` }
+          : { ok: true, teks: `Komponen gaji ${p.detail.length} pegawai sesuai data HRD.` });
+        const pot = p.detail.filter((d) => d.potonganKasbon > 0);
+        if (pot.length) hasil.push({ ok: true, info: true, teks: `Ada potongan kasbon untuk ${pot.length} pegawai (total ${Fmt.rupiah(pot.reduce((s, d) => s + d.potonganKasbon, 0))}).` });
+      }
+      const hitung = p.detail.reduce((s, d) => s + d.total, 0);
+      hasil.push(hitung === p.total
+        ? { ok: true, teks: 'Total pengajuan sama dengan jumlah rincian.' }
+        : { ok: false, teks: `Total pengajuan (${Fmt.rupiah(p.total)}) berbeda dengan jumlah rincian (${Fmt.rupiah(hitung)}).` });
+      return hasil;
+    }
+
+    function render() {
+      db = Store.get();
+      const status = $('filterStatus').value;
+      const rows = db.pengajuan
+        .filter((p) => p.status !== 'draft' && (!status || p.status === status))
+        .sort((a, b) => b.periode.localeCompare(a.periode) || b.id.localeCompare(a.id));
+      if (!dipilih && rows.length) dipilih = rows[0].id;
+
+      $('tbody').innerHTML = rows.length ? rows.map((p) => `
+        <tr class="${p.id === dipilih ? 'table-active' : ''}" style="cursor:pointer" data-pilih="${p.id}">
+          <td><div class="fw-medium">${UI.jenisPengajuan(p.jenis)}</div>
+            <div class="small text-muted">${p.id} · ${Fmt.periode(p.periode)} · ${p.detail.length} pegawai</div></td>
+          <td class="num">${Fmt.rupiah(p.total)}</td>
+          <td>${UI.statusBadge(p.status)}</td>
+        </tr>`).join('') : UI.emptyRow(3);
+
+      const p = db.pengajuan.find((x) => x.id === dipilih);
+      if (!p) {
+        $('detail').innerHTML = '<div class="text-center text-muted py-5"><i class="bi bi-hand-index fs-3 d-block mb-1"></i>Pilih pengajuan di sebelah kiri untuk melihat rinciannya.</div>';
+        $('aksi').classList.add('d-none');
+        return;
+      }
+      const cek = p.status === 'diajukan' ? `
+        <div class="border rounded-3 p-3 mb-3 bg-light-subtle">
+          <div class="fw-semibold small mb-2"><i class="bi bi-shield-check me-1 text-primary"></i>Pemeriksaan otomatis</div>
+          ${periksa(p).map((h) => `<div class="small ${h.ok ? '' : 'text-danger fw-medium'}">
+            <i class="bi bi-${h.info ? 'info-circle text-secondary' : h.ok ? 'check-circle-fill text-success' : 'exclamation-triangle-fill'} me-1"></i>${h.teks}</div>`).join('')}
+        </div>` : '';
+      const diajukan = `<div class="small text-muted mb-3">Disusun oleh <b>${Fmt.esc(p.dibuatOleh)}</b>, diajukan ${Fmt.tanggal(p.tanggalDiajukan)}
+        ${p.tanggalDisetujui ? ` · disetujui ${Fmt.tanggal(p.tanggalDisetujui)} oleh <b>${Fmt.esc(p.disetujuiOleh)}</b>` : ''}</div>`;
+      $('detail').innerHTML = diajukan + cek + UI.detailPengajuan(p);
+      $('aksi').classList.toggle('d-none', p.status !== 'diajukan');
+    }
+
+    $('tbody').addEventListener('click', (e) => {
+      const tr = e.target.closest('[data-pilih]');
+      if (!tr) return;
+      dipilih = tr.dataset.pilih;
+      history.replaceState(null, '', '?id=' + dipilih);
+      render();
+      if (window.innerWidth < 1400) $('cardDetail').scrollIntoView({ behavior: 'smooth' });
+    });
+    $('filterStatus').addEventListener('change', () => { dipilih = null; render(); });
+
+    // ---------- Setujui ----------
+    $('btnSetujui').addEventListener('click', async () => {
+      const p = db.pengajuan.find((x) => x.id === dipilih);
+      const gagal = periksa(p).filter((h) => !h.ok);
+      const ok = await UI.confirm({
+        title: 'Setujui pengajuan?',
+        body: `${UI.jenisPengajuan(p.jenis)} <b>${Fmt.periode(p.periode)}</b> (${p.id}) sebesar <b>${Fmt.rupiah(p.total)}</b> akan disetujui dan dapat diproses pembayarannya oleh Accounting.
+          ${gagal.length ? `<div class="alert alert-warning small py-2 mt-2 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Ada ${gagal.length} hasil pemeriksaan yang perlu diperhatikan.</div>` : ''}`,
+        okText: 'Setujui',
+      });
+      if (!ok) return;
+      db = Store.get();
+      const x = db.pengajuan.find((y) => y.id === dipilih);
+      if (x.status !== 'diajukan') { UI.toast('Status pengajuan sudah berubah.', 'danger'); render(); return; }
+      x.disetujuiOleh = sesi.username;
+      x.tanggalDisetujui = Fmt.hariIni();
+      x.catatanOwner = '';
+      Store.ubahStatus(x, 'disetujui', 'Disetujui', sesi.username);
+      Store.save(db);
+      render();
+      UI.toast(`${x.id} disetujui`);
+    });
+
+    // ---------- Tolak ----------
+    $('btnTolak').addEventListener('click', () => {
+      const p = db.pengajuan.find((x) => x.id === dipilih);
+      $('tolakInfo').innerHTML = `${UI.jenisPengajuan(p.jenis)} <b>${Fmt.periode(p.periode)}</b> (${p.id}) · ${Fmt.rupiah(p.total)}`;
+      $('tCatatan').value = '';
+      $('tCatatan').classList.remove('is-invalid');
+      modalTolak.show();
+    });
+    $('modalTolak').addEventListener('shown.bs.modal', () => $('tCatatan').focus());
+    $('tCatatan').addEventListener('input', () => $('tCatatan').classList.remove('is-invalid'));
+    $('formTolak').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const catatan = $('tCatatan').value.trim();
+      if (catatan.length < 5) { $('tCatatan').classList.add('is-invalid'); return; }
+      db = Store.get();
+      const x = db.pengajuan.find((y) => y.id === dipilih);
+      if (x.status !== 'diajukan') { modalTolak.hide(); UI.toast('Status pengajuan sudah berubah.', 'danger'); render(); return; }
+      x.catatanOwner = catatan;
+      Store.ubahStatus(x, 'ditolak', 'Ditolak: ' + catatan, sesi.username);
+      Store.save(db);
+      modalTolak.hide();
+      render();
+      UI.toast(`${x.id} ditolak · catatan dikirim ke Accounting`, 'danger');
+    });
+
+    render();
+  </script>
+</body>
+</html>

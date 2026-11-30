@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- P-01: Beranda pegawai (hanya data milik sendiri) -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="mb-3">
+          <h2 class="h5 fw-semibold mb-0" id="sapaan"></h2>
+          <div class="text-muted small" id="subSapaan"></div>
+        </div>
+
+        <div class="row g-3 mb-3" id="kartu"></div>
+
+        <div class="row g-3">
+          <div class="col-lg-7">
+            <div class="card mb-3">
+              <div class="card-header"><i class="bi bi-arrow-repeat me-2"></i>Status Pembayaran <span id="judulPeriode"></span></div>
+              <div class="card-body" id="statusBerjalan"></div>
+            </div>
+            <div class="card" id="cardRincian">
+              <div class="card-header" id="judulRincian"></div>
+              <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                  <thead id="theadRincian"></thead>
+                  <tbody id="tbodyRincian"></tbody>
+                  <tfoot id="tfootRincian"></tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="card h-100">
+              <div class="card-header"><i class="bi bi-person-vcard me-2"></i>Data Saya</div>
+              <div class="card-body" id="profil"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'pegawai', active: 'dashboard', title: 'Beranda' });
+    const db = Store.get();
+    const $ = (id) => document.getElementById(id);
+    const saya = db.pegawai.find((p) => p.id === sesi.pegawaiId);
+    const periode = db.periodeAktif;
+    const tahun = periode.slice(0, 4);
+    const freelance = saya.status === 'freelance';
+
+    $('sapaan').textContent = `Halo, ${saya.nama.split(' ').slice(0, 3).join(' ')}`;
+    $('subSapaan').textContent = `${freelance ? 'Pegawai freelance' : 'Pegawai tetap'} · ${saya.jabatan}. Halaman ini hanya menampilkan data milik Anda.`;
+    $('judulPeriode').textContent = Fmt.periode(periode);
+
+    // ---------- Kartu ----------
+    const bayar = Store.pembayaranPegawai(db, saya.id);
+    const terakhir = bayar[0];
+    const tahunIni = bayar.filter((x) => x.pengajuan.pembayaran.tanggal.startsWith(tahun));
+    const jobSaya = db.jobFreelance.filter((j) => j.pegawaiId === saya.id && j.tanggal.startsWith(periode))
+      .sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+
+    const kartu = [
+      ['Pembayaran Terakhir', terakhir ? Fmt.rupiah(terakhir.detail.total) : '-',
+        terakhir ? `${Fmt.periode(terakhir.pengajuan.periode)} · dibayar ${Fmt.tanggal(terakhir.pengajuan.pembayaran.tanggal)}
+          <a class="d-block mt-1" href="riwayat.html?id=${terakhir.pengajuan.id}"><i class="bi bi-file-earmark-text me-1"></i>Lihat slip</a>` : 'Belum ada pembayaran',
+        'wallet2', 'success'],
+      [`Total Diterima Tahun ${tahun}`, Fmt.rupiah(tahunIni.reduce((s, x) => s + x.detail.total, 0)),
+        `${tahunIni.length} pembayaran sejak sistem digunakan · <a href="riwayat.html">riwayat</a>`, 'graph-up-arrow', 'primary'],
+    ];
+    if (freelance) {
+      kartu.push([`Job Saya ${Fmt.periode(periode).split(' ')[0]}`, jobSaya.length + ' job',
+        `Perkiraan upah ${Fmt.rupiah(jobSaya.reduce((s, j) => s + j.nominal, 0))}`, 'clipboard-check', 'warning']);
+    }
+    $('kartu').innerHTML = kartu.map(([label, val, sub, icon, c]) => `
+      <div class="col-md-${freelance ? 4 : 6}"><div class="card stat-card h-100"><div class="card-body d-flex gap-3">
+        <div class="stat-icon bg-${c}-subtle text-${c}-emphasis flex-shrink-0"><i class="bi bi-${icon}"></i></div>
+        <div><div class="stat-label">${label}</div><div class="stat-value">${val}</div><div class="small text-muted">${sub}</div></div>
+      </div></div></div>`).join('');
+
+    // ---------- Status periode berjalan (langkah) ----------
+    const pg = Store.pengajuanPeriode(db, saya.status, periode);
+    const termasuk = pg && pg.detail.some((d) => d.pegawaiId === saya.id);
+    // tahap: 0 dihitung, 1 menunggu persetujuan, 2 disetujui, 3 dibayar
+    let tahap = 0;
+    if (termasuk) tahap = { diajukan: 1, disetujui: 2, dibayar: 3 }[pg.status] || 0;
+    const langkah = ['Dihitung Accounting', 'Menunggu persetujuan Owner', 'Disetujui', 'Dibayar'];
+    const ket = [
+      freelance ? (jobSaya.length ? 'Job Anda bulan ini sudah tercatat dan menunggu direkap Accounting.' : 'Belum ada job yang tercatat untuk Anda bulan ini.')
+        : 'Gaji Anda bulan ini sedang dihitung oleh Accounting.',
+      'Perhitungan sudah diajukan dan sedang ditinjau Owner.',
+      'Pembayaran sudah disetujui Owner dan menunggu ditransfer Accounting.',
+      `Sudah dibayarkan pada ${termasuk && pg.pembayaran ? Fmt.tanggal(pg.pembayaran.tanggal) : '-'}.`,
+    ][tahap];
+    $('statusBerjalan').innerHTML = `
+      <ol class="langkah list-unstyled d-flex mb-3">${langkah.map((l, i) => `
+        <li class="${i < tahap || tahap === 3 ? 'selesai' : i === tahap ? 'aktif' : ''}"${i === tahap ? ' aria-current="step"' : ''}>
+          <span class="langkah-dot">${i < tahap || tahap === 3 ? '<i class="bi bi-check-lg"></i>' : i + 1}</span>
+          <span class="langkah-label">${l}</span></li>`).join('')}</ol>
+      <div class="small"><i class="bi bi-info-circle me-1 text-primary"></i>${ket}
+        ${tahap === 3 ? ` <a href="riwayat.html?id=${pg.id}">Lihat slip</a>` : ''}</div>`;
+
+    // ---------- Rincian: job bulan ini (freelance) / komponen gaji (tetap) ----------
+    if (freelance) {
+      $('judulRincian').innerHTML = `<i class="bi bi-clipboard-check me-2"></i>Job Saya Bulan ${Fmt.periode(periode)}`;
+      $('theadRincian').innerHTML = '<tr><th>Tanggal</th><th>Jenis Pekerjaan</th><th>Lokasi</th><th>Status</th><th class="num">Tarif</th></tr>';
+      $('tbodyRincian').innerHTML = jobSaya.length ? jobSaya.map((j) => {
+        const jen = db.jenisPekerjaan.find((x) => x.id === j.jenisId);
+        return `<tr><td class="text-nowrap">${Fmt.tanggal(j.tanggal)}</td><td>${Fmt.esc(jen ? jen.nama : j.jenisId)}</td>
+          <td>${Fmt.esc(j.lokasi)}</td><td>${UI.statusBadge(j.status)}</td><td class="num">${Fmt.rupiah(j.nominal)}</td></tr>`;
+      }).join('') : UI.emptyRow(5);
+      $('tfootRincian').innerHTML = jobSaya.length ? `<tr class="table-light fw-semibold"><td colspan="4">Total ${jobSaya.length} job</td>
+        <td class="num">${Fmt.rupiah(jobSaya.reduce((s, j) => s + j.nominal, 0))}</td></tr>` : '';
+    } else {
+      const k = db.komponenGaji.find((x) => x.pegawaiId === saya.id);
+      $('judulRincian').innerHTML = '<i class="bi bi-cash-stack me-2"></i>Komponen Gaji Bulanan Saya';
+      $('theadRincian').innerHTML = '<tr><th>Komponen</th><th class="num">Nominal</th></tr>';
+      $('tbodyRincian').innerHTML = k ? [
+        ['Gaji pokok', k.gajiPokok], ['Tunjangan jabatan', k.tunjanganJabatan], ['Tunjangan makan & transport', k.tunjanganMakanTransport],
+      ].map(([l, v]) => `<tr><td>${l}</td><td class="num">${Fmt.rupiah(v)}</td></tr>`).join('') : UI.emptyRow(2);
+      $('tfootRincian').innerHTML = k ? `<tr class="table-light fw-semibold"><td>Total sebelum potongan</td>
+        <td class="num">${Fmt.rupiah(k.gajiPokok + k.tunjanganJabatan + k.tunjanganMakanTransport)}</td></tr>
+        <tr><td colspan="2" class="small text-muted">Potongan kasbon (bila ada) dihitung Accounting setiap periode dan tampil di slip.</td></tr>` : '';
+    }
+
+    // ---------- Profil ----------
+    const baris = (l, v) => `<div class="d-flex justify-content-between gap-3 py-2 border-bottom"><span class="text-muted">${l}</span><span class="text-end fw-medium">${v}</span></div>`;
+    $('profil').innerHTML = `
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <span class="avatar" style="width:48px;height:48px;font-size:1rem">${saya.nama.split(' ').filter((w) => w.length > 1).slice(-2).map((w) => w[0]).join('')}</span>
+        <div><div class="fw-semibold">${Fmt.esc(saya.nama)}</div><div class="small text-muted">${saya.nip}</div></div>
+      </div>
+      ${baris('Status', freelance ? 'Freelance' : 'Tetap')}
+      ${baris(freelance ? 'Posisi' : 'Jabatan', Fmt.esc(saya.jabatan))}
+      ${baris('Tanggal masuk', Fmt.tanggal(saya.tanggalMasuk))}
+      ${baris('No. HP', saya.noHp)}
+      ${baris('Rekening', `${Fmt.esc(saya.bank)} ${Fmt.rekening(saya.noRekening)}`)}
+      <div class="small text-muted mt-3"><i class="bi bi-info-circle me-1"></i>Bila ada data yang tidak sesuai, hubungi HRD.</div>`;
+  </script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+/**
+ * Layout — sidebar & topbar per peran, cek sesi login simulasi.
+ * Pakai di tiap halaman: Layout.init({ role:'accounting', active:'job-freelance', title:'Pencatatan Job Freelance' })
+ * Semua halaman berada di pages/<role>/<file>.html (kedalaman 2).
+ */
+(function () {
+  const SESSION_KEY = 'wmc_proto_session';
+
+  const ROLE_LABEL = { owner: 'Owner', hrd: 'HRD', accounting: 'Accounting', pegawai: 'Pegawai' };
+
+  // [file tanpa .html, label, ikon bootstrap-icons, (opsional) judul grup]
+  const MENUS = {
+    owner: [
+      ['dashboard', 'Dashboard', 'speedometer2'],
+      ['persetujuan', 'Persetujuan Pembayaran', 'patch-check', 'Penggajian'],
+      ['tarif', 'Jenis Pekerjaan & Tarif', 'tags', 'Data Master'],
+      ['jurnal', 'Jurnal Umum', 'journal-text', 'Laporan'],
+      ['laporan', 'Laporan Penggajian', 'file-earmark-bar-graph'],
+    ],
+    hrd: [
+      ['dashboard', 'Dashboard', 'speedometer2'],
+      ['pegawai', 'Data Pegawai', 'people', 'Data Master'],
+      ['komponen-gaji', 'Komponen Gaji Tetap', 'cash-stack'],
+    ],
+    accounting: [
+      ['dashboard', 'Dashboard', 'speedometer2'],
+      ['job-freelance', 'Pencatatan Job Freelance', 'clipboard-plus', 'Transaksi'],
+      ['gaji-tetap', 'Gaji Pegawai Tetap', 'person-badge'],
+      ['rekap-freelance', 'Rekap Upah Freelance', 'collection'],
+      ['pengajuan', 'Status Pengajuan', 'send-check'],
+      ['pembayaran', 'Pembayaran', 'wallet2'],
+      ['jurnal', 'Jurnal Umum', 'journal-text', 'Laporan'],
+    ],
+    pegawai: [
+      ['dashboard', 'Beranda', 'house'],
+      ['riwayat', 'Riwayat & Slip Pembayaran', 'receipt'],
+    ],
+  };
+
+  const Layout = {
+    ROLE_LABEL, MENUS,
+
+    session() {
+      try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) { return null; }
+    },
+    login(user) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    },
+    logout() {
+      localStorage.removeItem(SESSION_KEY);
+      location.href = '../../index.html';
+    },
+
+    init(opt) {
+      const s = Layout.session();
+      if (!s) { location.href = '../../index.html'; return; }
+      if (s.role !== opt.role) { location.href = `../${s.role}/dashboard.html`; return; }
+
+      const db = Store.get();
+      document.title = `${opt.title} · SI Penggajian WMC`;
+
+      // Sidebar
+      let menuHtml = '';
+      MENUS[opt.role].forEach(([file, label, icon, group]) => {
+        if (group) menuHtml += `<div class="menu-group">${group}</div>`;
+        const act = file === opt.active ? ' active' : '';
+        menuHtml += `<a class="menu-link${act}" href="../${opt.role}/${file}.html"${act ? ' aria-current="page"' : ''}>
+          <i class="bi bi-${icon}"></i><span>${label}</span></a>`;
+      });
+      const brand = `
+        <div class="brand">
+          <div class="logo-tile"><img src="../../assets/images/logo.jpeg" alt="Logo Wira Medical Care"></div>        </div>`;
+      const sidebar = document.getElementById('sidebar');
+      sidebar.className = 'app-sidebar offcanvas-lg offcanvas-start';
+      sidebar.tabIndex = -1;
+      sidebar.innerHTML = `
+        <div class="offcanvas-header d-lg-none">${brand}
+          <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Tutup"></button></div>
+        <div class="d-none d-lg-block">${brand}</div>
+        <nav class="menu">${menuHtml}</nav>`;
+
+      // Topbar
+      const top = document.getElementById('topbar');
+      top.className = 'app-topbar';
+      top.innerHTML = `
+        <button class="btn btn-light d-lg-none me-2" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Menu"><i class="bi bi-list"></i></button>
+        <h1 class="page-title">${opt.title}</h1>
+        <span class="badge text-bg-light border ms-3 d-none d-md-inline"><i class="bi bi-calendar3 me-1"></i>Periode aktif: ${Fmt.periode(db.periodeAktif)}</span>
+        <div class="ms-auto dropdown">
+          <button class="btn btn-light dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown">
+            <span class="avatar">${s.nama.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span>
+            <span class="text-start d-none d-sm-block lh-sm"><span class="d-block fw-semibold small">${Fmt.esc(s.nama)}</span>
+            <span class="d-block text-muted" style="font-size:.75rem">${ROLE_LABEL[s.role]}</span></span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><button class="dropdown-item" id="btnLogout"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
+          </ul>
+        </div>`;
+      document.getElementById('btnLogout').addEventListener('click', Layout.logout);
+      return s;
+    },
+  };
+
+  window.Layout = Layout;
+})();

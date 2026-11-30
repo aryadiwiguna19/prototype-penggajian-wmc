@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- A-03: Perhitungan gaji pegawai tetap per periode -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="card mb-3">
+          <div class="card-body d-flex flex-wrap align-items-end gap-3">
+            <div>
+              <label class="form-label small text-muted mb-1" for="fPeriode">Periode Gaji</label>
+              <select class="form-select" id="fPeriode" style="min-width:200px"></select>
+            </div>
+            <div id="statusInfo" class="d-flex align-items-center gap-2 pb-1"></div>
+            <div class="ms-auto d-flex flex-wrap gap-2" id="aksiAtas"></div>
+          </div>
+        </div>
+
+        <div id="alertArea"></div>
+
+        <!-- Ringkasan -->
+        <div class="row g-3 mb-3" id="ringkasan"></div>
+
+        <div class="card">
+          <div class="card-header d-flex align-items-center">
+            <span><i class="bi bi-person-badge me-2"></i>Perhitungan Gaji Pegawai Tetap <span id="judulPeriode" class="text-muted fw-normal"></span></span>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead><tr>
+                <th>Pegawai</th><th class="num">Gaji Pokok</th><th class="num">Tunj. Jabatan</th>
+                <th class="num">Tunj. Makan &amp; Transport</th><th class="num">Bruto</th>
+                <th class="num" style="min-width:170px">Potongan Kasbon</th><th class="num">Total Diterima</th>
+              </tr></thead>
+              <tbody id="tbody"></tbody>
+              <tfoot id="tfoot"></tfoot>
+            </table>
+          </div>
+          <div class="card-footer bg-white d-flex flex-wrap gap-2 align-items-center" id="aksiBawah"></div>
+        </div>
+
+        <div class="card mt-3 d-none" id="cardRiwayat">
+          <div class="card-header"><i class="bi bi-clock-history me-2"></i>Riwayat Pengajuan</div>
+          <div class="card-body"><ul class="list-unstyled small mb-0 timeline" id="riwayat"></ul></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'accounting', active: 'gaji-tetap', title: 'Gaji Pegawai Tetap' });
+
+    const $ = (id) => document.getElementById(id);
+    let db = Store.get();
+    let preview = null;   // perhitungan baru yang belum disimpan: { periode, detail }
+
+    const periodeDipilih = () => $('fPeriode').value;
+    const pengajuanIni = () => Store.pengajuanPeriode(db, 'tetap', periodeDipilih());
+
+    function isiPeriode() {
+      const qs = new URLSearchParams(location.search).get('periode');
+      const list = Fmt.daftarPeriode(db.periodeAktif, 6);
+      $('fPeriode').innerHTML = list.map((p) => `<option value="${p}">${Fmt.periode(p)}</option>`).join('');
+      $('fPeriode').value = list.includes(qs) ? qs : db.periodeAktif;
+    }
+
+    /** Mode: 'kosong' | 'preview' | 'draft' | 'ditolak' | 'terkunci' */
+    function mode() {
+      const p = pengajuanIni();
+      if (!p) return preview && preview.periode === periodeDipilih() ? 'preview' : 'kosong';
+      if (p.status === 'draft') return 'draft';
+      if (p.status === 'ditolak') return 'ditolak';
+      return 'terkunci';
+    }
+    const bisaEdit = () => ['preview', 'draft'].includes(mode());
+
+    function detailAktif() {
+      const p = pengajuanIni();
+      if (p) return p.detail;
+      return preview && preview.periode === periodeDipilih() ? preview.detail : [];
+    }
+
+    // ---------- Render ----------
+    function render() {
+      const m = mode();
+      const p = pengajuanIni();
+      const detail = detailAktif();
+      const edit = bisaEdit();
+
+      $('judulPeriode').textContent = '· ' + Fmt.periode(periodeDipilih());
+      $('statusInfo').innerHTML = p
+        ? `<span class="text-muted small">${p.id}</span> ${UI.statusBadge(p.status)}`
+        : (m === 'preview' ? '<span class="badge rounded-pill text-bg-light border">Belum disimpan</span>' : '');
+
+      // Alert kontekstual
+      let alert = '';
+      if (m === 'kosong') {
+        alert = `<div class="alert alert-info d-flex align-items-center gap-2"><i class="bi bi-info-circle"></i>
+          Belum ada perhitungan gaji tetap untuk ${Fmt.periode(periodeDipilih())}. Klik <b>Buat Perhitungan</b> untuk menghitung dari komponen gaji yang dikelola HRD.</div>`;
+      } else if (m === 'preview' || m === 'draft') {
+        alert = `<div class="alert alert-light border small"><i class="bi bi-pencil-square me-1"></i>
+          Gaji pokok dan tunjangan diambil dari <b>Komponen Gaji Tetap</b> (HRD) dan tidak dapat diubah di sini. Isi <b>potongan kasbon</b> bila ada, lalu simpan sebagai draft atau ajukan ke Owner.</div>`;
+        if (m === 'draft' && p.catatanOwner) {
+          alert = `<div class="alert alert-warning small"><i class="bi bi-arrow-repeat me-1"></i>Sedang diperbaiki setelah ditolak. Catatan Owner: <b>${Fmt.esc(p.catatanOwner)}</b></div>` + alert;
+        }
+      } else if (m === 'ditolak') {
+        alert = `<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2"><i class="bi bi-x-octagon"></i>
+          <div class="flex-grow-1">Pengajuan <b>${p.id}</b> ditolak Owner. Catatan: <b>${Fmt.esc(p.catatanOwner || '-')}</b></div>
+          <button class="btn btn-sm btn-danger" data-aksi="perbaiki"><i class="bi bi-wrench me-1"></i>Perbaiki</button></div>`;
+      } else if (p.status === 'diajukan') {
+        alert = `<div class="alert alert-warning small"><i class="bi bi-hourglass-split me-1"></i>Menunggu persetujuan Owner sejak ${Fmt.tanggal(p.tanggalDiajukan)}. Data terkunci.</div>`;
+      } else if (p.status === 'disetujui') {
+        alert = `<div class="alert alert-info small d-flex align-items-center gap-2"><i class="bi bi-patch-check"></i>
+          <span class="flex-grow-1">Disetujui Owner ${Fmt.tanggal(p.tanggalDisetujui)}. Siap diproses pembayarannya.</span>
+          <a class="btn btn-sm btn-primary" href="pembayaran.html"><i class="bi bi-wallet2 me-1"></i>Ke Pembayaran</a></div>`;
+      } else if (p.status === 'dibayar') {
+        alert = `<div class="alert alert-success small d-flex align-items-center gap-2"><i class="bi bi-check-circle"></i>
+          <span class="flex-grow-1">Sudah dibayar ${Fmt.tanggal(p.pembayaran.tanggal)} · No. bukti ${Fmt.esc(p.pembayaran.noBukti)}.</span>
+          ${p.jurnalId ? `<a class="btn btn-sm btn-outline-success" href="jurnal.html?id=${p.jurnalId}"><i class="bi bi-journal-text me-1"></i>Lihat Jurnal ${p.jurnalId}</a>` : ''}</div>`;
+      }
+      $('alertArea').innerHTML = alert;
+
+      // Tabel
+      $('tbody').innerHTML = detail.length ? detail.map((d) => {
+        const peg = Store.pegawai(d.pegawaiId) || { nama: d.pegawaiId, jabatan: '-' };
+        const pot = edit
+          ? `<input type="number" class="form-control form-control-sm text-end" data-pot="${d.pegawaiId}" min="0" step="1000"
+               value="${d.potonganKasbon || 0}" aria-label="Potongan kasbon ${Fmt.esc(peg.nama)}">
+             <div class="invalid-feedback text-start">Potongan 0 s.d. ${Fmt.rupiah(d.bruto)}.</div>`
+          : (d.potonganKasbon ? '−' + Fmt.rupiah(d.potonganKasbon) : '-');
+        return `<tr>
+          <td><div class="fw-medium">${Fmt.esc(peg.nama)}</div><div class="small text-muted">${Fmt.esc(peg.nip || '')} · ${Fmt.esc(peg.jabatan)}</div></td>
+          <td class="num">${Fmt.rupiah(d.gajiPokok)}</td>
+          <td class="num">${Fmt.rupiah(d.tunjanganJabatan)}</td>
+          <td class="num">${Fmt.rupiah(d.tunjanganMakanTransport)}</td>
+          <td class="num">${Fmt.rupiah(d.bruto)}</td>
+          <td class="num">${pot}</td>
+          <td class="num fw-semibold" data-total="${d.pegawaiId}">${Fmt.rupiah(d.total)}</td>
+        </tr>`;
+      }).join('') : UI.emptyRow(7);
+
+      renderTotal();
+      renderAksi(m, p);
+
+      // Riwayat
+      const riw = p ? p.riwayat || [] : [];
+      $('cardRiwayat').classList.toggle('d-none', !riw.length);
+      $('riwayat').innerHTML = riw.map((r) => `<li><span class="text-muted">${Fmt.tanggal(r.tanggal)}</span> · <b>${Fmt.esc(r.aksi)}</b> <span class="text-muted">oleh ${Fmt.esc(r.oleh)}</span></li>`).join('');
+    }
+
+    function renderTotal() {
+      const detail = detailAktif();
+      const s = (k) => detail.reduce((a, d) => a + (d[k] || 0), 0);
+      $('tfoot').innerHTML = detail.length ? `<tr class="table-light fw-semibold">
+        <td>Total (${detail.length} pegawai)</td>
+        <td class="num">${Fmt.rupiah(s('gajiPokok'))}</td><td class="num">${Fmt.rupiah(s('tunjanganJabatan'))}</td>
+        <td class="num">${Fmt.rupiah(s('tunjanganMakanTransport'))}</td><td class="num">${Fmt.rupiah(s('bruto'))}</td>
+        <td class="num">${s('potonganKasbon') ? '−' + Fmt.rupiah(s('potonganKasbon')) : '-'}</td>
+        <td class="num">${Fmt.rupiah(s('total'))}</td></tr>` : '';
+
+      const kartu = [
+        ['Pegawai Tetap', detail.length + ' orang', 'people', 'primary'],
+        ['Total Bruto', Fmt.rupiah(s('bruto')), 'cash-stack', 'info'],
+        ['Potongan Kasbon', Fmt.rupiah(s('potonganKasbon')), 'dash-circle', 'warning'],
+        ['Total Dibayarkan', Fmt.rupiah(s('total')), 'wallet2', 'success'],
+      ];
+      $('ringkasan').innerHTML = kartu.map(([label, val, icon, c]) => `
+        <div class="col-sm-6 col-xl-3"><div class="card stat-card h-100"><div class="card-body d-flex align-items-center gap-3">
+          <div class="stat-icon bg-${c}-subtle text-${c}-emphasis"><i class="bi bi-${icon}"></i></div>
+          <div><div class="stat-label">${label}</div><div class="stat-value fs-5">${val}</div></div>
+        </div></div></div>`).join('');
+    }
+
+    function renderAksi(m, p) {
+      let atas = '';
+      let bawah = '';
+      if (m === 'kosong') {
+        atas = '<button class="btn btn-primary" data-aksi="buat"><i class="bi bi-calculator me-1"></i>Buat Perhitungan</button>';
+      }
+      if (m === 'preview' || m === 'draft') {
+        bawah = `
+          <button class="btn btn-light border" data-aksi="simpan"><i class="bi bi-save me-1"></i>Simpan Draft</button>
+          <button class="btn btn-primary" data-aksi="ajukan"><i class="bi bi-send me-1"></i>Ajukan ke Owner</button>
+          ${m === 'draft' ? '<button class="btn btn-outline-secondary" data-aksi="hitung-ulang" title="Ambil ulang komponen gaji terbaru dari HRD"><i class="bi bi-arrow-clockwise me-1"></i>Hitung Ulang</button>' : ''}
+          <button class="btn btn-outline-danger ms-auto" data-aksi="batal"><i class="bi bi-trash me-1"></i>${m === 'draft' ? 'Hapus Draft' : 'Batal'}</button>`;
+      }
+      $('aksiAtas').innerHTML = atas;
+      $('aksiBawah').innerHTML = bawah;
+      $('aksiBawah').classList.toggle('d-none', !bawah);
+    }
+
+    // ---------- Input potongan (hitung langsung) ----------
+    $('tbody').addEventListener('input', (e) => {
+      const inp = e.target.closest('[data-pot]');
+      if (!inp) return;
+      const d = detailAktif().find((x) => x.pegawaiId === inp.dataset.pot);
+      const v = Number(inp.value);
+      const ok = inp.value !== '' && Number.isFinite(v) && v >= 0 && v <= d.bruto;
+      inp.classList.toggle('is-invalid', !ok);
+      if (ok) {
+        d.potonganKasbon = v;
+        d.total = d.bruto - v;
+        document.querySelector(`[data-total="${d.pegawaiId}"]`).textContent = Fmt.rupiah(d.total);
+        renderTotal();
+      }
+    });
+
+    function formValid() {
+      const bad = document.querySelectorAll('#tbody .is-invalid');
+      if (bad.length) { bad[0].focus(); UI.toast('Periksa kembali isian potongan kasbon.', 'danger'); return false; }
+      return true;
+    }
+
+    /** Simpan preview/draft ke Store. Mengembalikan pengajuan tersimpan (db sudah dimuat ulang). */
+    function simpanKeStore() {
+      const detail = detailAktif();
+      db = Store.get();
+      let p = Store.pengajuanPeriode(db, 'tetap', periodeDipilih());
+      if (!p) {
+        p = {
+          id: Store.nextId(db, 'PG'), jenis: 'tetap', periode: periodeDipilih(), status: 'draft',
+          detail, total: 0, dibuatOleh: sesi.username, tanggalDibuat: Fmt.hariIni(), tanggalDiajukan: null,
+          disetujuiOleh: null, tanggalDisetujui: null, catatanOwner: '', pembayaran: null, jurnalId: null, riwayat: [],
+        };
+        Store.catatRiwayat(p, 'Draft dibuat', sesi.username);
+        db.pengajuan.push(p);
+        preview = null;
+      } else {
+        p.detail = detail;
+      }
+      Store.hitungTotal(p);
+      return p;
+    }
+
+    // ---------- Aksi ----------
+    document.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-aksi]');
+      if (!btn) return;
+      const aksi = btn.dataset.aksi;
+      const periode = periodeDipilih();
+
+      if (aksi === 'buat') {
+        db = Store.get();
+        const detail = Store.hitungDetailTetap(db, {});
+        if (!detail.length) { UI.toast('Tidak ada pegawai tetap aktif dengan komponen gaji.', 'danger'); return; }
+        preview = { periode, detail };
+        render();
+        UI.toast(`Perhitungan ${Fmt.periode(periode)} dibuat untuk ${detail.length} pegawai. Belum disimpan.`, 'info');
+      }
+
+      if (aksi === 'simpan') {
+        if (!formValid()) return;
+        const p = simpanKeStore();
+        Store.save(db);
+        render();
+        UI.toast(`${p.id} disimpan sebagai draft · ${Fmt.rupiah(p.total)}`);
+      }
+
+      if (aksi === 'ajukan') {
+        if (!formValid()) return;
+        const total = detailAktif().reduce((s, d) => s + d.total, 0);
+        const ok = await UI.confirm({
+          title: 'Ajukan ke Owner?',
+          body: `Perhitungan gaji tetap <b>${Fmt.periode(periode)}</b> sebesar <b>${Fmt.rupiah(total)}</b> untuk ${detailAktif().length} pegawai akan diajukan ke Owner.<br><span class="small text-muted">Setelah diajukan, data terkunci sampai Owner menyetujui atau menolak.</span>`,
+          okText: 'Ajukan',
+        });
+        if (!ok) return;
+        const p = simpanKeStore();
+        p.tanggalDiajukan = Fmt.hariIni();
+        Store.ubahStatus(p, 'diajukan', 'Diajukan', sesi.username);
+        Store.save(db);
+        render();
+        UI.toast(`${p.id} diajukan ke Owner`);
+      }
+
+      if (aksi === 'hitung-ulang') {
+        const p = pengajuanIni();
+        const pot = {};
+        p.detail.forEach((d) => { pot[d.pegawaiId] = d.potonganKasbon; });
+        p.detail = Store.hitungDetailTetap(db, pot);
+        render();
+        UI.toast('Komponen gaji dimuat ulang. Klik Simpan Draft untuk menyimpan.', 'info');
+      }
+
+      if (aksi === 'batal') {
+        if (mode() === 'preview') { preview = null; render(); return; }
+        const p = pengajuanIni();
+        const ok = await UI.confirm({ title: 'Hapus draft?', body: `Draft <b>${p.id}</b> akan dihapus.`, okText: 'Hapus', okClass: 'btn-danger' });
+        if (!ok) return;
+        db = Store.get();
+        db.pengajuan = db.pengajuan.filter((x) => x.id !== p.id);
+        Store.save(db);
+        render();
+        UI.toast(`${p.id} dihapus`);
+      }
+
+      if (aksi === 'perbaiki') {
+        const p = pengajuanIni();
+        const ok = await UI.confirm({
+          title: 'Perbaiki pengajuan?',
+          body: `Pengajuan <b>${p.id}</b> akan dikembalikan ke status <b>Draft</b> agar dapat diperbaiki lalu diajukan ulang.`,
+          okText: 'Perbaiki',
+        });
+        if (!ok) return;
+        db = Store.get();
+        const x = Store.pengajuanPeriode(db, 'tetap', periode);
+        Store.ubahStatus(x, 'draft', 'Diperbaiki (kembali ke draft)', sesi.username);
+        Store.save(db);
+        render();
+        UI.toast(`${x.id} kembali ke draft`);
+      }
+    });
+
+    // Ganti periode: buang perubahan yang belum disimpan
+    $('fPeriode').addEventListener('change', () => { preview = null; db = Store.get(); render(); });
+
+    isiPeriode();
+    render();
+  </script>
+</body>
+</html>

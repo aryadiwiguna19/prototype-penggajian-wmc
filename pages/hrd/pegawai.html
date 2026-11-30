@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- H-02: Data pegawai tetap & freelance -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="row g-3 mb-3" id="kartu"></div>
+
+        <div class="card">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span><i class="bi bi-people me-2"></i>Daftar Pegawai</span>
+            <div class="ms-auto d-flex gap-2">
+              <button class="btn btn-sm btn-outline-primary" data-tambah="tetap"><i class="bi bi-person-plus me-1"></i>Pegawai Tetap</button>
+              <button class="btn btn-sm btn-primary" data-tambah="freelance"><i class="bi bi-person-plus me-1"></i>Pegawai Freelance</button>
+            </div>
+          </div>
+          <div class="card-body border-bottom py-2">
+            <div class="row g-2">
+              <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text"><i class="bi bi-search"></i></span>
+                  <input class="form-control" id="cari" placeholder="Cari nama, NIP, atau jabatan…" aria-label="Cari pegawai">
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <select class="form-select form-select-sm" id="filterStatus" aria-label="Status pegawai">
+                  <option value="">Semua status</option>
+                  <option value="tetap">Pegawai tetap</option>
+                  <option value="freelance">Pegawai freelance</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-2">
+                <select class="form-select form-select-sm" id="filterAktif" aria-label="Keaktifan">
+                  <option value="aktif">Aktif</option>
+                  <option value="nonaktif">Nonaktif</option>
+                  <option value="">Semua</option>
+                </select>
+              </div>
+              <div class="col-md-2 text-md-end small text-muted align-self-center" id="jumlah"></div>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead><tr><th>NIP</th><th>Nama</th><th>Status</th><th>Jabatan / Posisi</th><th>No. HP</th><th>Rekening</th><th>Tgl. Masuk</th><th>Keaktifan</th><th class="text-end">Aksi</th></tr></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal form pegawai -->
+  <div class="modal fade" id="formModal" tabindex="-1" aria-labelledby="formTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+      <form id="form" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title" id="formTitle">Tambah Pegawai</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Status pegawai</label>
+              <div class="btn-group w-100" role="group" aria-label="Status pegawai">
+                <input type="radio" class="btn-check" name="fStatus" id="stTetap" value="tetap">
+                <label class="btn btn-outline-primary" for="stTetap"><i class="bi bi-person-badge me-1"></i>Tetap</label>
+                <input type="radio" class="btn-check" name="fStatus" id="stFree" value="freelance">
+                <label class="btn btn-outline-primary" for="stFree"><i class="bi bi-person-walking me-1"></i>Freelance</label>
+              </div>
+              <div class="locked-hint mt-1 d-none" id="hintStatus"><i class="bi bi-lock me-1"></i>Status tidak dapat diubah. Pegawai yang pindah status didaftarkan sebagai data baru agar riwayat pembayaran tetap utuh.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="fNip">NIP</label>
+              <input class="form-control locked" id="fNip" readonly tabindex="-1">
+              <div class="locked-hint mt-1"><i class="bi bi-lock me-1"></i>Dibuat otomatis oleh sistem.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="fNama">Nama lengkap</label>
+              <input class="form-control" id="fNama" maxlength="60" autocomplete="off">
+              <div class="invalid-feedback">Nama wajib diisi (minimal 3 huruf).</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="fJabatanTeks" id="lblJabatan">Jabatan</label>
+              <input class="form-control" id="fJabatanTeks" maxlength="40" placeholder="mis. Staf Administrasi">
+              <select class="form-select d-none" id="fPosisi"></select>
+              <div class="invalid-feedback" id="errJabatan">Jabatan wajib diisi.</div>
+              <div class="form-text d-none" id="hintPosisi">Posisi menentukan tarif job freelance (jenis pekerjaan × posisi).</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="fHp">No. HP</label>
+              <input class="form-control" id="fHp" inputmode="numeric" maxlength="14" placeholder="08xxxxxxxxxx">
+              <div class="invalid-feedback">No. HP 10–13 digit, diawali 08.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="fMasuk">Tanggal masuk</label>
+              <input type="date" class="form-control" id="fMasuk">
+              <div class="invalid-feedback">Tanggal masuk wajib diisi dan tidak boleh melewati hari ini.</div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label" for="fBank">Bank</label>
+              <select class="form-select" id="fBank">
+                <option value="">— Pilih bank —</option>
+                <option>BPD Bali</option><option>BRI</option><option>BNI</option><option>Mandiri</option><option>BCA</option>
+              </select>
+              <div class="invalid-feedback">Pilih bank.</div>
+            </div>
+            <div class="col-md-7">
+              <label class="form-label" for="fRek">No. rekening</label>
+              <input class="form-control" id="fRek" inputmode="numeric" maxlength="16">
+              <div class="invalid-feedback" id="errRek">No. rekening 10–16 digit angka.</div>
+            </div>
+            <div class="col-12 d-none" id="wrapAktif">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="fAktif">
+                <label class="form-check-label" for="fAktif">Pegawai aktif</label>
+              </div>
+              <div class="form-text" id="hintAktif"></div>
+            </div>
+          </div>
+          <div class="alert alert-warning small mt-3 mb-0 d-none" id="infoPosisi"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Simpan</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'hrd', active: 'pegawai', title: 'Data Pegawai' });
+
+    const $ = (id) => document.getElementById(id);
+    const db = Store.get();
+    const formModal = bootstrap.Modal.getOrCreateInstance($('formModal'));
+    let editId = null;   // null = tambah
+    let baruId = null;   // id pegawai yang baru disimpan (disorot)
+
+    // ---------- Kartu ringkasan ----------
+    function renderKartu() {
+      const aktif = db.pegawai.filter((p) => p.aktif);
+      const kartu = [
+        ['Pegawai Tetap Aktif', aktif.filter((p) => p.status === 'tetap').length, 'person-badge', 'success', 'tetap'],
+        ['Pegawai Freelance Aktif', aktif.filter((p) => p.status === 'freelance').length, 'person-walking', 'warning', 'freelance'],
+        ['Pegawai Nonaktif', db.pegawai.length - aktif.length, 'person-slash', 'secondary', 'nonaktif'],
+      ];
+      $('kartu').innerHTML = kartu.map(([label, n, icon, c, f]) => `
+        <div class="col-sm-4"><a class="card stat-card h-100 text-decoration-none text-reset" href="#" data-filter="${f}">
+          <div class="card-body d-flex align-items-center gap-3">
+            <div class="stat-icon bg-${c}-subtle text-${c}-emphasis"><i class="bi bi-${icon}"></i></div>
+            <div><div class="stat-label">${label}</div><div class="stat-value">${n} <span class="fs-6 fw-normal text-muted">orang</span></div></div>
+          </div></a></div>`).join('');
+    }
+    $('kartu').addEventListener('click', (e) => {
+      const a = e.target.closest('[data-filter]');
+      if (!a) return;
+      e.preventDefault();
+      const f = a.dataset.filter;
+      $('filterStatus').value = f === 'nonaktif' ? '' : f;
+      $('filterAktif').value = f === 'nonaktif' ? 'nonaktif' : 'aktif';
+      render();
+    });
+
+    // ---------- Tabel ----------
+    function render() {
+      const q = $('cari').value.trim().toLowerCase();
+      const st = $('filterStatus').value;
+      const ak = $('filterAktif').value;
+      const list = db.pegawai
+        .filter((p) => !st || p.status === st)
+        .filter((p) => !ak || (ak === 'aktif' ? p.aktif : !p.aktif))
+        .filter((p) => !q || [p.nama, p.nip, p.jabatan].some((v) => v.toLowerCase().includes(q)))
+        .sort((a, b) => a.status.localeCompare(b.status) * -1 || a.nip.localeCompare(b.nip));
+
+      $('jumlah').textContent = `${list.length} dari ${db.pegawai.length} pegawai`;
+      $('tbody').innerHTML = list.length ? list.map((p) => {
+        const tanpaKomponen = p.status === 'tetap' && p.aktif && !db.komponenGaji.some((k) => k.pegawaiId === p.id);
+        return `<tr id="row-${p.id}" class="${p.id === baruId ? 'table-success' : ''}${!p.aktif ? ' text-muted' : ''}">
+          <td class="text-nowrap small">${p.nip}</td>
+          <td class="fw-medium">${Fmt.esc(p.nama)}
+            ${tanpaKomponen ? `<a class="d-block small text-danger text-decoration-none" href="komponen-gaji.html?id=${p.id}"><i class="bi bi-exclamation-triangle me-1"></i>Komponen gaji belum diatur</a>` : ''}</td>
+          <td>${p.status === 'tetap' ? '<span class="badge text-bg-primary">Tetap</span>' : '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Freelance</span>'}</td>
+          <td>${Fmt.esc(p.jabatan)}</td>
+          <td class="text-nowrap">${p.noHp}</td>
+          <td class="text-nowrap"><span class="small text-muted">${p.bank}</span> ${Fmt.rekening(p.noRekening)}</td>
+          <td class="text-nowrap">${Fmt.tanggal(p.tanggalMasuk)}</td>
+          <td>${p.aktif ? '<span class="badge text-bg-success">Aktif</span>' : '<span class="badge text-bg-secondary">Nonaktif</span>'}</td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-primary" data-ubah="${p.id}"><i class="bi bi-pencil me-1"></i>Ubah</button>
+          </td></tr>`;
+      }).join('') : UI.emptyRow(9);
+    }
+    ['cari', 'filterStatus', 'filterAktif'].forEach((id) => $(id).addEventListener('input', render));
+
+    // ---------- Form ----------
+    const digit = (s) => s.replace(/\D/g, '');
+    function statusForm() { return document.querySelector('input[name="fStatus"]:checked').value; }
+
+    function aturJabatan(status, nilai) {
+      const free = status === 'freelance';
+      $('fJabatanTeks').classList.toggle('d-none', free);
+      $('fPosisi').classList.toggle('d-none', !free);
+      $('hintPosisi').classList.toggle('d-none', !free);
+      $('lblJabatan').textContent = free ? 'Posisi' : 'Jabatan';
+      $('lblJabatan').htmlFor = free ? 'fPosisi' : 'fJabatanTeks';
+      $('errJabatan').textContent = free ? 'Pilih posisi.' : 'Jabatan wajib diisi.';
+      $('fPosisi').innerHTML = '<option value="">— Pilih posisi —</option>' +
+        db.posisiFreelance.map((x) => `<option>${x}</option>`).join('');
+      if (free) $('fPosisi').value = nilai || ''; else $('fJabatanTeks').value = nilai || '';
+      if (!editId) $('fNip').value = nipBerikut(status);
+    }
+    function nipBerikut(status) {
+      const prefix = status === 'tetap' ? 'P' : 'F';
+      const n = (db.counters[prefix] || 0) + 1;
+      return `WMC-${status === 'tetap' ? 'T' : 'F'}-${String(n).padStart(3, '0')}`;
+    }
+
+    function bukaForm(id, status) {
+      editId = id || null;
+      const p = id ? db.pegawai.find((x) => x.id === id) : null;
+      $('form').reset();
+      $('form').querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+      $('infoPosisi').classList.add('d-none');
+      const st = p ? p.status : status;
+      document.querySelector(`input[name="fStatus"][value="${st}"]`).checked = true;
+      document.querySelectorAll('input[name="fStatus"]').forEach((r) => { r.disabled = !!p; });
+      $('hintStatus').classList.toggle('d-none', !p);
+      $('formTitle').textContent = p ? 'Ubah Data Pegawai' : `Tambah Pegawai ${st === 'tetap' ? 'Tetap' : 'Freelance'}`;
+      $('fNip').value = p ? p.nip : nipBerikut(st);
+      aturJabatan(st, p && p.jabatan);
+      $('fNama').value = p ? p.nama : '';
+      $('fHp').value = p ? p.noHp : '';
+      $('fMasuk').value = p ? p.tanggalMasuk : Fmt.hariIni();
+      $('fBank').value = p ? p.bank : '';
+      $('fRek').value = p ? p.noRekening : '';
+      $('wrapAktif').classList.toggle('d-none', !p);
+      $('fAktif').checked = p ? p.aktif : true;
+      infoAktif();
+      formModal.show();
+    }
+
+    function infoAktif() {
+      const p = editId && db.pegawai.find((x) => x.id === editId);
+      if (!p) return;
+      let teks = '';
+      if (!$('fAktif').checked) {
+        teks = p.status === 'tetap'
+          ? 'Pegawai nonaktif tidak ikut perhitungan gaji tetap periode berikutnya.'
+          : 'Pegawai nonaktif tidak bisa dipilih lagi saat Accounting mencatat job baru.';
+        const jobTerbuka = db.jobFreelance.filter((j) => j.pegawaiId === p.id && j.status !== 'dibayar').length;
+        if (jobTerbuka) teks += ` Masih ada ${jobTerbuka} job yang belum dibayar dan tetap akan dibayarkan.`;
+      }
+      $('hintAktif').textContent = teks;
+    }
+    $('fAktif').addEventListener('change', infoAktif);
+
+    // Info dampak perubahan posisi freelance
+    $('fPosisi').addEventListener('change', () => {
+      const p = editId && db.pegawai.find((x) => x.id === editId);
+      const box = $('infoPosisi');
+      if (p && p.status === 'freelance' && $('fPosisi').value && $('fPosisi').value !== p.jabatan) {
+        box.innerHTML = `<i class="bi bi-info-circle me-1"></i>Posisi berubah dari <b>${p.jabatan}</b> ke <b>${$('fPosisi').value}</b>. Job yang sudah tercatat tetap memakai tarif posisi lama; job berikutnya memakai tarif posisi baru.`;
+        box.classList.remove('d-none');
+      } else box.classList.add('d-none');
+    });
+    document.querySelectorAll('input[name="fStatus"]').forEach((r) => r.addEventListener('change', () => {
+      aturJabatan(r.value, '');
+      $('formTitle').textContent = `Tambah Pegawai ${r.value === 'tetap' ? 'Tetap' : 'Freelance'}`;
+    }));
+    $('fHp').addEventListener('input', () => { $('fHp').value = digit($('fHp').value); });
+    $('fRek').addEventListener('input', () => { $('fRek').value = digit($('fRek').value); });
+
+    function valid() {
+      const st = statusForm();
+      const cek = [
+        ['fNama', $('fNama').value.trim().length >= 3],
+        [st === 'freelance' ? 'fPosisi' : 'fJabatanTeks', st === 'freelance' ? !!$('fPosisi').value : !!$('fJabatanTeks').value.trim()],
+        ['fHp', /^08\d{8,11}$/.test($('fHp').value)],
+        ['fMasuk', !!$('fMasuk').value && $('fMasuk').value <= Fmt.hariIni()],
+        ['fBank', !!$('fBank').value],
+      ];
+      // Rekening: format & tidak boleh dipakai pegawai lain (cegah pembayaran ganda/pegawai fiktif)
+      const rek = $('fRek').value;
+      const pemilik = db.pegawai.find((x) => x.noRekening === rek && x.bank === $('fBank').value && x.id !== editId);
+      $('errRek').textContent = pemilik ? `No. rekening ini sudah terdaftar atas nama ${pemilik.nama}.` : 'No. rekening 10–16 digit angka.';
+      cek.push(['fRek', /^\d{10,16}$/.test(rek) && !pemilik]);
+      // Tidak boleh ganti jabatan teks kosong saat freelance — sembunyikan error field yang tidak dipakai
+      $('fJabatanTeks').classList.remove('is-invalid'); $('fPosisi').classList.remove('is-invalid');
+      cek.forEach(([id, ok]) => $(id).classList.toggle('is-invalid', !ok));
+      const salah = cek.find(([, ok]) => !ok);
+      if (salah) $(salah[0]).focus();
+      return !salah;
+    }
+
+    $('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!valid()) return;
+      const st = statusForm();
+      const data = {
+        nama: $('fNama').value.trim().replace(/\s+/g, ' '),
+        jabatan: st === 'freelance' ? $('fPosisi').value : $('fJabatanTeks').value.trim(),
+        noHp: $('fHp').value, bank: $('fBank').value, noRekening: $('fRek').value,
+        tanggalMasuk: $('fMasuk').value,
+      };
+      let p;
+      if (editId) {
+        p = db.pegawai.find((x) => x.id === editId);
+        Object.assign(p, data, { aktif: $('fAktif').checked });
+      } else {
+        const id = Store.nextId(db, st === 'tetap' ? 'P' : 'F', { sep: '', pad: 3 });
+        p = Object.assign({ id, nip: `WMC-${st === 'tetap' ? 'T' : 'F'}-${id.slice(1)}`, status: st }, data, { aktif: true });
+        db.pegawai.push(p);
+      }
+      Store.save(db);
+      formModal.hide();
+      baruId = p.id;
+      // pastikan baris yang disimpan terlihat
+      $('cari').value = '';
+      $('filterStatus').value = '';
+      $('filterAktif').value = p.aktif ? 'aktif' : 'nonaktif';
+      renderKartu();
+      render();
+      document.getElementById('row-' + p.id).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!editId && st === 'tetap') {
+        UI.toast(`${p.nama} ditambahkan sebagai pegawai tetap`);
+        // Pegawai tetap baru belum punya komponen gaji → tawarkan langsung mengaturnya
+        $('formModal').addEventListener('hidden.bs.modal', () => {
+          UI.confirm({
+            title: 'Atur komponen gaji?',
+            body: `<p class="mb-0"><b>${Fmt.esc(p.nama)}</b> belum memiliki komponen gaji (gaji pokok &amp; tunjangan), sehingga belum ikut perhitungan gaji tetap Accounting.</p>`,
+            okText: 'Atur sekarang',
+          }).then((ok) => { if (ok) location.href = 'komponen-gaji.html?id=' + p.id; });
+        }, { once: true });
+      } else {
+        UI.toast(editId ? `Data ${p.nama} diperbarui` : `${p.nama} ditambahkan sebagai pegawai freelance (${p.jabatan})`);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-tambah]');
+      if (t) bukaForm(null, t.dataset.tambah);
+      const u = e.target.closest('[data-ubah]');
+      if (u) bukaForm(u.dataset.ubah);
+    });
+
+    // ---------- Parameter URL: ?tambah=freelance|tetap, ?status=, ?id= ----------
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('status')) $('filterStatus').value = qs.get('status');
+    renderKartu();
+    render();
+    if (qs.get('tambah') === 'tetap' || qs.get('tambah') === 'freelance') bukaForm(null, qs.get('tambah'));
+    if (qs.get('id') && db.pegawai.some((p) => p.id === qs.get('id'))) bukaForm(qs.get('id'));
+  </script>
+</body>
+</html>

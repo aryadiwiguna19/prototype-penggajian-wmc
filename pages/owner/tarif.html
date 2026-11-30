@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- O-02: Master jenis pekerjaan & tarif (jenis pekerjaan × posisi) -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="card mb-3">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span><i class="bi bi-grid-3x3-gap me-2"></i>Tarif Berlaku · Jenis Pekerjaan × Posisi</span>
+            <div class="ms-auto d-flex gap-2">
+              <button class="btn btn-sm btn-light border" id="btnJenis"><i class="bi bi-plus-lg me-1"></i>Jenis Pekerjaan</button>
+              <button class="btn btn-sm btn-primary" id="btnTarif"><i class="bi bi-tag me-1"></i>Atur Tarif</button>
+            </div>
+          </div>
+          <div class="card-body py-2 small text-muted border-bottom">
+            <i class="bi bi-lock-fill me-1"></i>Tarif di sini dipakai otomatis saat Accounting mencatat job freelance dan tidak dapat diketik manual oleh Accounting. Klik sel untuk mengubah tarif.
+          </div>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead id="theadMatriks"></thead>
+              <tbody id="tbodyMatriks"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span><i class="bi bi-clock-history me-2"></i>Riwayat Perubahan Tarif</span>
+            <select class="form-select form-select-sm ms-auto" id="filterRiwayat" aria-label="Filter jenis pekerjaan" style="width:auto"></select>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead><tr><th>Berlaku Mulai</th><th>Jenis Pekerjaan</th><th>Posisi</th><th class="num">Tarif</th><th class="num">Perubahan</th><th>Status</th><th>Keterangan</th></tr></thead>
+              <tbody id="tbodyRiwayat"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal atur tarif -->
+  <div class="modal fade" id="modalTarif" tabindex="-1" aria-labelledby="modalTarifTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <form id="formTarif" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTarifTitle"><i class="bi bi-tag me-2"></i>Atur Tarif</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-sm-7">
+              <label class="form-label" for="mJenis">Jenis Pekerjaan</label>
+              <select class="form-select" id="mJenis" required></select>
+              <div class="invalid-feedback">Pilih jenis pekerjaan.</div>
+            </div>
+            <div class="col-sm-5">
+              <label class="form-label" for="mPosisi">Posisi</label>
+              <select class="form-select" id="mPosisi" required></select>
+              <div class="invalid-feedback">Pilih posisi.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="mLama">Tarif berlaku saat ini</label>
+              <input class="form-control locked" id="mLama" readonly tabindex="-1">
+            </div>
+            <div class="col-sm-7">
+              <label class="form-label" for="mNominal">Tarif baru</label>
+              <div class="input-group has-validation">
+                <span class="input-group-text">Rp</span>
+                <input type="number" class="form-control" id="mNominal" min="1000" step="1000" required placeholder="mis. 150000">
+                <div class="invalid-feedback">Isi tarif minimal Rp1.000 dan berbeda dari tarif saat ini.</div>
+              </div>
+              <div class="form-text" id="mTerbilang">&nbsp;</div>
+            </div>
+            <div class="col-sm-5">
+              <label class="form-label" for="mBerlaku">Berlaku mulai</label>
+              <input type="date" class="form-control" id="mBerlaku" required>
+              <div class="invalid-feedback">Tanggal wajib diisi.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="mKet">Keterangan <span class="text-muted">(opsional)</span></label>
+              <input class="form-control" id="mKet" placeholder="mis. Penyesuaian harga BBM">
+            </div>
+          </div>
+          <div class="alert alert-warning small py-2 mt-3 mb-0 d-none" id="mPeringatan"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger me-auto d-none" id="btnNonaktif"><i class="bi bi-slash-circle me-1"></i>Nonaktifkan</button>
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Simpan Tarif</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- Modal jenis pekerjaan -->
+  <div class="modal fade" id="modalJenis" tabindex="-1" aria-labelledby="modalJenisTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <form id="formJenis" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalJenisTitle"><i class="bi bi-plus-lg me-2"></i>Tambah Jenis Pekerjaan</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label" for="jNama">Nama jenis pekerjaan</label>
+          <input class="form-control" id="jNama" required placeholder="mis. Pengambilan Sampel Darah">
+          <div class="invalid-feedback" id="jNamaMsg">Nama wajib diisi.</div>
+          <div class="form-text">Setelah disimpan, atur tarifnya per posisi lewat tombol <b>Atur Tarif</b>.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Simpan</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'owner', active: 'tarif', title: 'Jenis Pekerjaan & Tarif' });
+
+    const $ = (id) => document.getElementById(id);
+    let db = Store.get();
+    const modalTarif = new bootstrap.Modal($('modalTarif'));
+    const modalJenis = new bootstrap.Modal($('modalJenis'));
+    const aktif = (jenisId, posisi) => db.tarif.find((t) => t.jenisId === jenisId && t.posisi === posisi && t.aktif);
+    const namaJenis = (id) => (db.jenisPekerjaan.find((j) => j.id === id) || { nama: id }).nama;
+    /** Tutup modal tarif dan tunggu animasinya selesai sebelum membuka modal konfirmasi */
+    const tutupTarif = () => new Promise((r) => { $('modalTarif').addEventListener('hidden.bs.modal', r, { once: true }); modalTarif.hide(); });
+
+    // ---------- Matriks tarif berlaku ----------
+    function render() {
+      db = Store.get();
+      const pos = db.posisiFreelance;
+      $('theadMatriks').innerHTML = `<tr><th>Jenis Pekerjaan</th>${pos.map((p) => `<th class="num">${p}</th>`).join('')}</tr>`;
+      $('tbodyMatriks').innerHTML = db.jenisPekerjaan.length ? db.jenisPekerjaan.map((j) => `
+        <tr>
+          <td><div class="fw-medium">${Fmt.esc(j.nama)}</div><div class="small text-muted">${j.id}</div></td>
+          ${pos.map((p) => {
+            const t = aktif(j.id, p);
+            return `<td class="num tarif-cell" data-jenis="${j.id}" data-posisi="${p}" tabindex="0" title="Klik untuk mengatur tarif">
+              ${t ? `<span class="fw-semibold">${Fmt.rupiah(t.nominal)}</span><div class="small text-muted">sejak ${Fmt.tanggal(t.berlakuMulai)}</div>`
+                  : '<span class="text-muted small">— tidak berlaku —</span>'}</td>`;
+          }).join('')}
+        </tr>`).join('') : UI.emptyRow(pos.length + 1);
+
+      // filter riwayat
+      const f = $('filterRiwayat').value;
+      $('filterRiwayat').innerHTML = '<option value="">Semua jenis pekerjaan</option>' +
+        db.jenisPekerjaan.map((j) => `<option value="${j.id}">${Fmt.esc(j.nama)}</option>`).join('');
+      $('filterRiwayat').value = f;
+      renderRiwayat();
+    }
+
+    function renderRiwayat() {
+      const f = $('filterRiwayat').value;
+      const list = db.tarif
+        .filter((t) => !f || t.jenisId === f)
+        .slice().sort((a, b) => b.berlakuMulai.localeCompare(a.berlakuMulai) || b.id.localeCompare(a.id));
+      $('tbodyRiwayat').innerHTML = list.length ? list.map((t) => {
+        const lama = t.menggantikan && db.tarif.find((x) => x.id === t.menggantikan);
+        const selisih = lama ? t.nominal - lama.nominal : null;
+        return `<tr class="${t.aktif ? '' : 'text-muted'}">
+          <td>${Fmt.tanggal(t.berlakuMulai)}</td>
+          <td>${Fmt.esc(namaJenis(t.jenisId))}</td>
+          <td>${t.posisi}</td>
+          <td class="num ${t.aktif ? 'fw-semibold' : ''}">${Fmt.rupiah(t.nominal)}</td>
+          <td class="num small">${selisih === null ? '<span class="text-muted">Tarif awal</span>'
+            : `${selisih > 0 ? '<i class="bi bi-arrow-up text-success"></i> +' : '<i class="bi bi-arrow-down text-danger"></i> −'}${Fmt.rupiah(Math.abs(selisih))}`}</td>
+          <td>${t.aktif ? '<span class="badge rounded-pill text-bg-success">Berlaku</span>'
+            : `<span class="badge rounded-pill text-bg-light border">Tidak berlaku</span>${t.nonaktifTanggal ? `<div class="small">sejak ${Fmt.tanggal(t.nonaktifTanggal)}</div>` : ''}`}</td>
+          <td class="small">${Fmt.esc(t.keterangan || '-')}</td>
+        </tr>`;
+      }).join('') : UI.emptyRow(7);
+    }
+
+    // ---------- Modal tarif ----------
+    function isiModal(jenisId, posisi) {
+      $('mJenis').innerHTML = '<option value="">— Pilih —</option>' +
+        db.jenisPekerjaan.filter((j) => j.aktif).map((j) => `<option value="${j.id}">${Fmt.esc(j.nama)}</option>`).join('');
+      $('mPosisi').innerHTML = '<option value="">— Pilih —</option>' + db.posisiFreelance.map((p) => `<option>${p}</option>`).join('');
+      $('mJenis').value = jenisId || '';
+      $('mPosisi').value = posisi || '';
+      $('mNominal').value = '';
+      $('mKet').value = '';
+      $('mBerlaku').value = Fmt.hariIni();
+      document.querySelectorAll('#formTarif .is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+      onPilihan();
+      modalTarif.show();
+    }
+    function onPilihan() {
+      const t = aktif($('mJenis').value, $('mPosisi').value);
+      $('mLama').value = t ? `${Fmt.rupiah(t.nominal)} (sejak ${Fmt.tanggal(t.berlakuMulai)})` : ($('mJenis').value && $('mPosisi').value ? 'Belum ada tarif' : '');
+      $('btnNonaktif').classList.toggle('d-none', !t);
+      onNominal();
+    }
+    /** Peringatan jika perubahan tarif tidak wajar (mencegah salah input nominal) */
+    function onNominal() {
+      const t = aktif($('mJenis').value, $('mPosisi').value);
+      const v = Number($('mNominal').value);
+      $('mNominal').classList.remove('is-invalid');
+      $('mTerbilang').textContent = v > 0 ? Fmt.rupiah(v) : ' ';
+      let warn = '';
+      if (t && v > 0) {
+        const rasio = v / t.nominal;
+        if (rasio >= 3 || rasio <= 1 / 3) warn = `<i class="bi bi-exclamation-triangle me-1"></i>Tarif baru <b>${Fmt.rupiah(v)}</b> adalah <b>${rasio >= 1 ? rasio.toFixed(1) + '×' : (1 / rasio).toFixed(1) + '× lebih kecil dari'}</b> tarif saat ini (${Fmt.rupiah(t.nominal)}). Periksa kembali jumlah angka nol.`;
+      } else if (!t && v >= 1000000) {
+        warn = `<i class="bi bi-exclamation-triangle me-1"></i>Tarif <b>${Fmt.rupiah(v)}</b> per job cukup besar. Periksa kembali jumlah angka nol.`;
+      }
+      $('mPeringatan').innerHTML = warn;
+      $('mPeringatan').classList.toggle('d-none', !warn);
+      return warn;
+    }
+
+    $('mJenis').addEventListener('change', () => { $('mJenis').classList.remove('is-invalid'); onPilihan(); });
+    $('mPosisi').addEventListener('change', () => { $('mPosisi').classList.remove('is-invalid'); onPilihan(); });
+    $('mNominal').addEventListener('input', onNominal);
+    $('mBerlaku').addEventListener('change', () => $('mBerlaku').classList.remove('is-invalid'));
+
+    $('formTarif').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const jenisId = $('mJenis').value;
+      const posisi = $('mPosisi').value;
+      const nominal = Number($('mNominal').value);
+      const berlaku = $('mBerlaku').value;
+      const lama = aktif(jenisId, posisi);
+      const cek = { mJenis: !!jenisId, mPosisi: !!posisi, mNominal: nominal >= 1000 && (!lama || nominal !== lama.nominal), mBerlaku: !!berlaku };
+      Object.entries(cek).forEach(([id, ok]) => $(id).classList.toggle('is-invalid', !ok));
+      if (Object.values(cek).some((ok) => !ok)) return;
+
+      const warn = onNominal();
+      await tutupTarif();
+      const ok = await UI.confirm({
+        title: lama ? 'Ubah tarif?' : 'Tetapkan tarif baru?',
+        body: `<b>${Fmt.esc(namaJenis(jenisId))}</b> · ${posisi}<br>
+          ${lama ? `${Fmt.rupiah(lama.nominal)} <i class="bi bi-arrow-right"></i> ` : ''}<b class="fs-5">${Fmt.rupiah(nominal)}</b> berlaku mulai ${Fmt.tanggal(berlaku)}.
+          ${warn ? `<div class="alert alert-warning small py-2 mt-2 mb-0">${warn}</div>` : ''}
+          <div class="small text-muted mt-2">Job yang sudah tercatat tetap memakai tarif lama. Tarif baru dipakai untuk job yang dicatat setelah ini.</div>`,
+        okText: 'Simpan Tarif',
+      });
+      if (!ok) { modalTarif.show(); return; }
+
+      db = Store.get();
+      const old = db.tarif.find((t) => t.id === (lama && lama.id));
+      if (old) { old.aktif = false; old.nonaktifTanggal = berlaku; }
+      const t = {
+        id: Store.nextId(db, 'TR', { sep: '', pad: 2 }), jenisId, posisi, nominal, berlakuMulai: berlaku, aktif: true,
+        menggantikan: old ? old.id : null, keterangan: $('mKet').value.trim() || (old ? 'Perubahan tarif' : 'Tarif baru'), diubahOleh: sesi.username,
+      };
+      db.tarif.push(t);
+      Store.save(db);
+      render();
+      UI.toast(`Tarif ${namaJenis(jenisId)} · ${posisi} = ${Fmt.rupiah(nominal)}`);
+    });
+
+    $('btnNonaktif').addEventListener('click', async () => {
+      const t = aktif($('mJenis').value, $('mPosisi').value);
+      await tutupTarif();
+      const ok = await UI.confirm({
+        title: 'Nonaktifkan tarif?',
+        body: `Tarif <b>${Fmt.esc(namaJenis(t.jenisId))}</b> untuk posisi <b>${t.posisi}</b> (${Fmt.rupiah(t.nominal)}) akan dinonaktifkan.<br>
+          <span class="small text-muted">Accounting tidak dapat lagi memilih jenis pekerjaan ini untuk posisi ${t.posisi}. Job yang sudah tercatat tidak berubah.</span>`,
+        okText: 'Nonaktifkan', okClass: 'btn-danger',
+      });
+      if (!ok) { modalTarif.show(); return; }
+      db = Store.get();
+      const x = db.tarif.find((y) => y.id === t.id);
+      x.aktif = false;
+      x.nonaktifTanggal = Fmt.hariIni();
+      Store.save(db);
+      render();
+      UI.toast(`Tarif ${t.id} dinonaktifkan`);
+    });
+
+    // ---------- Jenis pekerjaan ----------
+    $('btnJenis').addEventListener('click', () => {
+      $('jNama').value = '';
+      $('jNama').classList.remove('is-invalid');
+      modalJenis.show();
+    });
+    $('modalJenis').addEventListener('shown.bs.modal', () => $('jNama').focus());
+    $('jNama').addEventListener('input', () => $('jNama').classList.remove('is-invalid'));
+    $('formJenis').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nama = $('jNama').value.trim();
+      let msg = '';
+      if (!nama) msg = 'Nama wajib diisi.';
+      else if (db.jenisPekerjaan.some((j) => j.nama.toLowerCase() === nama.toLowerCase())) msg = 'Jenis pekerjaan dengan nama ini sudah ada.';
+      $('jNamaMsg').textContent = msg;
+      $('jNama').classList.toggle('is-invalid', !!msg);
+      if (msg) return;
+      db = Store.get();
+      const j = { id: Store.nextId(db, 'JP', { sep: '', pad: 2 }), nama, aktif: true };
+      db.jenisPekerjaan.push(j);
+      Store.save(db);
+      modalJenis.hide();
+      render();
+      UI.toast(`${j.nama} ditambahkan. Atur tarifnya per posisi.`);
+      setTimeout(() => isiModal(j.id, ''), 400);
+    });
+
+    // ---------- Klik sel / tombol ----------
+    $('btnTarif').addEventListener('click', () => isiModal('', ''));
+    $('tbodyMatriks').addEventListener('click', (e) => {
+      const c = e.target.closest('.tarif-cell');
+      if (c) isiModal(c.dataset.jenis, c.dataset.posisi);
+    });
+    $('tbodyMatriks').addEventListener('keydown', (e) => {
+      const c = e.target.closest('.tarif-cell');
+      if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); isiModal(c.dataset.jenis, c.dataset.posisi); }
+    });
+    $('filterRiwayat').addEventListener('change', renderRiwayat);
+
+    render();
+  </script>
+</body>
+</html>

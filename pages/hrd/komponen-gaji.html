@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- H-03: Komponen gaji pegawai tetap -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="alert alert-light border small d-flex gap-2 mb-3">
+          <i class="bi bi-info-circle text-primary"></i>
+          <div>Komponen gaji ini menjadi dasar perhitungan <b>gaji pegawai tetap</b> oleh Accounting setiap periode. Potongan kasbon diisi oleh Accounting saat menghitung gaji, bukan di sini. Perubahan tidak mengubah pengajuan yang sudah dibuat.</div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span><i class="bi bi-cash-stack me-2"></i>Komponen Gaji per Pegawai</span>
+            <div class="ms-auto form-check form-switch small mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="tampilNonaktif">
+              <label class="form-check-label" for="tampilNonaktif">Tampilkan pegawai nonaktif</label>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead><tr><th>Pegawai</th><th class="num">Gaji Pokok</th><th class="num">Tunj. Jabatan</th><th class="num">Tunj. Makan &amp; Transport</th><th class="num">Total per Bulan</th><th>Terakhir Diubah</th><th class="text-end">Aksi</th></tr></thead>
+              <tbody id="tbody"></tbody>
+              <tfoot id="tfoot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><i class="bi bi-clock-history me-2"></i>Riwayat Perubahan Komponen Gaji</div>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead><tr><th>Tanggal</th><th>Pegawai</th><th>Komponen</th><th class="num">Sebelum</th><th class="num">Sesudah</th><th>Keterangan</th></tr></thead>
+              <tbody id="tbodyRiwayat"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal ubah komponen -->
+  <div class="modal fade" id="formModal" tabindex="-1" aria-labelledby="formTitle" aria-hidden="true">
+    <div class="modal-dialog"><div class="modal-content">
+      <form id="form" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title" id="formTitle">Atur Komponen Gaji</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3 p-2 rounded bg-light small" id="infoPegawai"></div>
+          <div class="alert alert-warning small d-none" id="infoPengajuan"></div>
+          <div class="mb-3">
+            <label class="form-label" for="fPokok">Gaji pokok</label>
+            <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control text-end" id="fPokok" inputmode="numeric"></div>
+            <div class="invalid-feedback d-block d-none" id="errPokok">Gaji pokok wajib diisi dan lebih dari Rp0.</div>
+            <div class="form-text" id="lamaPokok"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="fJabatan">Tunjangan jabatan</label>
+            <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control text-end" id="fJabatan" inputmode="numeric"></div>
+            <div class="form-text" id="lamaJabatan"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="fMakan">Tunjangan makan &amp; transport</label>
+            <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control text-end" id="fMakan" inputmode="numeric"></div>
+            <div class="form-text" id="lamaMakan"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="fKet">Keterangan perubahan</label>
+            <input class="form-control" id="fKet" maxlength="80" placeholder="mis. Kenaikan gaji tahunan">
+            <div class="invalid-feedback">Isi keterangan perubahan (minimal 5 huruf).</div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center border-top pt-2">
+            <span class="fw-semibold">Total per bulan</span>
+            <span class="fs-5 fw-bold" id="total"></span>
+          </div>
+          <div class="alert alert-danger small mt-3 mb-0 d-none" id="peringatan"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary" id="btnSimpan"><i class="bi bi-check2 me-1"></i>Simpan</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'hrd', active: 'komponen-gaji', title: 'Komponen Gaji Tetap' });
+
+    const $ = (id) => document.getElementById(id);
+    const db = Store.get();
+    if (!db.riwayatKomponen) db.riwayatKomponen = [];
+    const formModal = bootstrap.Modal.getOrCreateInstance($('formModal'));
+    const KOMP = [
+      ['gajiPokok', 'Gaji pokok', 'fPokok', 'lamaPokok'],
+      ['tunjanganJabatan', 'Tunjangan jabatan', 'fJabatan', 'lamaJabatan'],
+      ['tunjanganMakanTransport', 'Tunj. makan & transport', 'fMakan', 'lamaMakan'],
+    ];
+    const totalK = (k) => k.gajiPokok + k.tunjanganJabatan + k.tunjanganMakanTransport;
+    let editId = null;
+    let sorotId = null;
+
+    function render() {
+      const semua = $('tampilNonaktif').checked;
+      const list = db.pegawai.filter((p) => p.status === 'tetap' && (semua || p.aktif))
+        .sort((a, b) => a.nip.localeCompare(b.nip));
+      let jml = 0;
+      $('tbody').innerHTML = list.length ? list.map((p) => {
+        const k = db.komponenGaji.find((x) => x.pegawaiId === p.id);
+        if (k && p.aktif) jml += totalK(k);
+        const kol = k
+          ? `<td class="num">${Fmt.rupiah(k.gajiPokok)}</td><td class="num">${Fmt.rupiah(k.tunjanganJabatan)}</td>
+             <td class="num">${Fmt.rupiah(k.tunjanganMakanTransport)}</td><td class="num fw-semibold">${Fmt.rupiah(totalK(k))}</td>
+             <td class="small text-muted">${k.diubahTanggal ? Fmt.tanggal(k.diubahTanggal) : 'Data awal'}</td>`
+          : `<td colspan="5"><span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>Belum diatur</span>
+             <span class="small text-muted ms-1">Belum ikut perhitungan gaji tetap.</span></td>`;
+        return `<tr id="row-${p.id}" class="${p.id === sorotId ? 'table-success' : ''}${!p.aktif ? ' text-muted' : ''}">
+          <td><div class="fw-medium">${Fmt.esc(p.nama)} ${!p.aktif ? '<span class="badge text-bg-secondary ms-1">Nonaktif</span>' : ''}</div>
+            <div class="small text-muted">${p.nip} · ${Fmt.esc(p.jabatan)}</div></td>
+          ${kol}
+          <td class="text-end">${p.aktif
+            ? `<button class="btn btn-sm ${k ? 'btn-outline-primary' : 'btn-primary'}" data-ubah="${p.id}"><i class="bi bi-${k ? 'pencil' : 'plus-lg'} me-1"></i>${k ? 'Ubah' : 'Atur'}</button>`
+            : ''}</td></tr>`;
+      }).join('') : UI.emptyRow(7);
+      $('tfoot').innerHTML = list.length ? `<tr class="table-light fw-semibold"><td colspan="4">Total beban gaji tetap per bulan (pegawai aktif, sebelum potongan)</td>
+        <td class="num">${Fmt.rupiah(jml)}</td><td colspan="2"></td></tr>` : '';
+
+      const riw = db.riwayatKomponen.slice().reverse();
+      $('tbodyRiwayat').innerHTML = riw.length ? riw.map((r) => {
+        const p = db.pegawai.find((x) => x.id === r.pegawaiId);
+        return r.perubahan.map((c, i) => `<tr>
+          ${i === 0 ? `<td rowspan="${r.perubahan.length}" class="text-nowrap">${Fmt.tanggal(r.tanggal)}</td>
+            <td rowspan="${r.perubahan.length}">${Fmt.esc(p ? p.nama : r.pegawaiId)}</td>` : ''}
+          <td>${c.label}</td><td class="num">${c.sebelum == null ? '-' : Fmt.rupiah(c.sebelum)}</td><td class="num">${Fmt.rupiah(c.sesudah)}</td>
+          ${i === 0 ? `<td rowspan="${r.perubahan.length}" class="small">${Fmt.esc(r.keterangan)}</td>` : ''}</tr>`).join('');
+      }).join('') : UI.emptyRow(6, 'Belum ada data · belum ada perubahan komponen gaji');
+    }
+
+    // ---------- Form ----------
+    const angka = (id) => Number(String($(id).value).replace(/\D/g, '')) || 0;
+    const fmtInput = (n) => (n ? n.toLocaleString('id-ID') : '');
+
+    function bukaForm(id) {
+      const p = db.pegawai.find((x) => x.id === id);
+      if (!p || p.status !== 'tetap' || !p.aktif) return;
+      editId = id;
+      const k = db.komponenGaji.find((x) => x.pegawaiId === id);
+      $('formTitle').textContent = k ? 'Ubah Komponen Gaji' : 'Atur Komponen Gaji';
+      $('infoPegawai').innerHTML = `<div class="fw-semibold">${Fmt.esc(p.nama)}</div><div class="text-muted">${p.nip} · ${Fmt.esc(p.jabatan)} · masuk ${Fmt.tanggal(p.tanggalMasuk)}</div>`;
+      KOMP.forEach(([key, , input, lama]) => {
+        $(input).value = k ? fmtInput(k[key]) : '';
+        $(lama).textContent = k ? 'Saat ini: ' + Fmt.rupiah(k[key]) : '';
+      });
+      $('fKet').value = k ? '' : 'Pengaturan awal komponen gaji';
+      $('fKet').classList.remove('is-invalid');
+      $('errPokok').classList.add('d-none');
+      $('fPokok').classList.remove('is-invalid');
+
+      // Info bila gaji tetap periode aktif sudah diajukan/disetujui
+      const pg = Store.pengajuanPeriode(db, 'tetap', db.periodeAktif);
+      const box = $('infoPengajuan');
+      if (pg && ['diajukan', 'disetujui'].includes(pg.status)) {
+        box.innerHTML = `<i class="bi bi-exclamation-circle me-1"></i>Gaji tetap ${Fmt.periode(db.periodeAktif)} sudah <b>${pg.status}</b> (${pg.id}). Perubahan ini berlaku untuk perhitungan berikutnya dan tidak mengubah pengajuan tersebut. Bila perlu, Owner dapat menolak pengajuan agar Accounting menghitung ulang.`;
+        box.classList.remove('d-none');
+      } else if (pg && pg.status === 'draft') {
+        box.innerHTML = `<i class="bi bi-info-circle me-1"></i>Draft gaji tetap ${Fmt.periode(db.periodeAktif)} sudah dibuat Accounting. Accounting perlu menekan <b>Hitung Ulang</b> agar perubahan ini masuk.`;
+        box.classList.remove('d-none');
+      } else box.classList.add('d-none');
+      hitung();
+      formModal.show();
+    }
+
+    function hitung() {
+      const baru = { gajiPokok: angka('fPokok'), tunjanganJabatan: angka('fJabatan'), tunjanganMakanTransport: angka('fMakan') };
+      $('total').textContent = Fmt.rupiah(totalK(baru));
+      // Peringatan kemungkinan salah input (mis. kelebihan/kekurangan satu angka nol)
+      const k = db.komponenGaji.find((x) => x.pegawaiId === editId);
+      const pesan = [];
+      KOMP.forEach(([key, label]) => {
+        const lama = k ? k[key] : 0;
+        const b = baru[key];
+        if (lama && b && (b >= lama * 3 || b <= lama / 3)) pesan.push(`${label} berubah dari ${Fmt.rupiah(lama)} menjadi ${Fmt.rupiah(b)} (${b > lama ? 'naik' : 'turun'} ${Math.round(Math.abs(b / lama - 1) * 100)}%).`);
+      });
+      if (baru.gajiPokok >= 20000000) pesan.push(`Gaji pokok ${Fmt.rupiah(baru.gajiPokok)} jauh di atas pegawai lain.`);
+      $('peringatan').innerHTML = pesan.length ? `<div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle me-1"></i>Periksa kembali, kemungkinan salah input:</div><ul class="mb-0 ps-3">${pesan.map((x) => `<li>${x}</li>`).join('')}</ul>` : '';
+      $('peringatan').classList.toggle('d-none', !pesan.length);
+      return baru;
+    }
+    ['fPokok', 'fJabatan', 'fMakan'].forEach((id) => $(id).addEventListener('input', () => {
+      const n = Number($(id).value.replace(/\D/g, '')) || 0;
+      $(id).value = fmtInput(n);
+      hitung();
+    }));
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const baru = hitung();
+      const okPokok = baru.gajiPokok > 0;
+      const okKet = $('fKet').value.trim().length >= 5;
+      $('fPokok').classList.toggle('is-invalid', !okPokok);
+      $('errPokok').classList.toggle('d-none', okPokok);
+      $('fKet').classList.toggle('is-invalid', !okKet);
+      if (!okPokok) { $('fPokok').focus(); return; }
+      if (!okKet) { $('fKet').focus(); return; }
+
+      const k = db.komponenGaji.find((x) => x.pegawaiId === editId);
+      const perubahan = KOMP.filter(([key]) => !k || k[key] !== baru[key])
+        .map(([key, label]) => ({ key, label, sebelum: k ? k[key] : null, sesudah: baru[key] }));
+      if (!perubahan.length) { formModal.hide(); UI.toast('Tidak ada perubahan', 'secondary'); return; }
+
+      // Bila ada peringatan, minta konfirmasi lebih dulu
+      if (!$('peringatan').classList.contains('d-none')) {
+        formModal.hide();
+        await new Promise((r) => $('formModal').addEventListener('hidden.bs.modal', r, { once: true }));
+        const ok = await UI.confirm({
+          title: 'Simpan meskipun ada peringatan?',
+          body: $('peringatan').innerHTML,
+          okText: 'Ya, nilai sudah benar', okClass: 'btn-danger',
+        });
+        if (!ok) { formModal.show(); return; }
+      }
+
+      const p = db.pegawai.find((x) => x.id === editId);
+      const tgl = Fmt.hariIni();
+      if (k) Object.assign(k, baru, { diubahTanggal: tgl, diubahOleh: sesi.role });
+      else db.komponenGaji.push(Object.assign({ pegawaiId: editId }, baru, { diubahTanggal: tgl, diubahOleh: sesi.role }));
+      db.riwayatKomponen.push({ tanggal: tgl, pegawaiId: editId, oleh: sesi.role, keterangan: $('fKet').value.trim(), perubahan });
+      Store.save(db);
+      formModal.hide();
+      sorotId = editId;
+      render();
+      UI.toast(`Komponen gaji ${p.nama} disimpan`);
+    });
+
+    document.addEventListener('click', (e) => {
+      const u = e.target.closest('[data-ubah]');
+      if (u) bukaForm(u.dataset.ubah);
+    });
+    $('tampilNonaktif').addEventListener('change', render);
+
+    render();
+    const qid = new URLSearchParams(location.search).get('id');
+    if (qid) bukaForm(qid);
+  </script>
+</body>
+</html>

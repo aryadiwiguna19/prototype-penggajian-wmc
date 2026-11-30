@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- HALAMAN ACUAN (A-02): contoh pola form + tabel + modal + Store. -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="row g-3">
+          <!-- Form pencatatan -->
+          <div class="col-xl-4">
+            <div class="card">
+              <div class="card-header"><i class="bi bi-clipboard-plus me-2"></i>Catat Job Baru</div>
+              <div class="card-body">
+                <form id="formJob" novalidate>
+                  <div class="mb-3">
+                    <label class="form-label" for="fTanggal">Tanggal Pekerjaan</label>
+                    <input type="date" class="form-control" id="fTanggal" required>
+                    <div class="invalid-feedback">Tanggal wajib diisi.</div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label" for="fPegawai">Pegawai Freelance</label>
+                    <select class="form-select" id="fPegawai" required></select>
+                    <div class="invalid-feedback">Pilih pegawai.</div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label" for="fPosisi">Posisi</label>
+                    <input class="form-control locked" id="fPosisi" readonly tabindex="-1" placeholder="Terisi otomatis dari data pegawai">
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label" for="fJenis">Jenis Pekerjaan</label>
+                    <select class="form-select" id="fJenis" required disabled>
+                      <option value="">Pilih pegawai dahulu</option>
+                    </select>
+                    <div class="invalid-feedback">Pilih jenis pekerjaan.</div>
+                  </div>
+                  <div class="mb-1">
+                    <label class="form-label" for="fTarif">Tarif</label>
+                    <div class="input-group">
+                      <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                      <input class="form-control locked" id="fTarif" readonly tabindex="-1" placeholder="Terisi otomatis">
+                    </div>
+                  </div>
+                  <div class="locked-hint mb-3"><i class="bi bi-info-circle me-1"></i>Tarif diambil dari master tarif yang ditetapkan Owner dan tidak dapat diubah di sini.</div>
+                  <div class="mb-3">
+                    <label class="form-label" for="fLokasi">Lokasi / Tujuan</label>
+                    <input class="form-control" id="fLokasi" required placeholder="mis. Bukit Pecatu">
+                    <div class="invalid-feedback">Lokasi wajib diisi.</div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label" for="fKet">Keterangan <span class="text-muted">(opsional)</span></label>
+                    <textarea class="form-control" id="fKet" rows="2"></textarea>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Simpan Job</button>
+                    <button type="reset" class="btn btn-light">Bersihkan</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daftar job -->
+          <div class="col-xl-8">
+            <div class="card">
+              <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                <span><i class="bi bi-list-ul me-2"></i>Daftar Job Freelance</span>
+                <div class="ms-auto d-flex flex-wrap gap-2">
+                  <select class="form-select form-select-sm" id="filterPeriode" aria-label="Periode" style="width:auto"></select>
+                  <select class="form-select form-select-sm" id="filterStatus" aria-label="Status" style="width:auto">
+                    <option value="">Semua status</option>
+                    <option value="tercatat">Tercatat</option>
+                    <option value="direkap">Masuk Rekap</option>
+                    <option value="dibayar">Dibayar</option>
+                  </select>
+                  <input class="form-control form-control-sm" id="filterCari" placeholder="Cari pegawai…" style="width:160px;max-width:100%">
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead><tr>
+                    <th>No. Job</th><th>Tanggal</th><th>Pegawai</th><th>Jenis Pekerjaan</th><th>Lokasi</th><th class="num">Tarif</th><th>Status</th><th></th>
+                  </tr></thead>
+                  <tbody id="tbodyJob"></tbody>
+                  <tfoot><tr class="table-light fw-semibold">
+                    <td colspan="5">Total <span id="jumlahJob" class="text-muted fw-normal"></span></td>
+                    <td class="num" id="totalJob"></td><td colspan="2"></td>
+                  </tr></tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    Layout.init({ role: 'accounting', active: 'job-freelance', title: 'Pencatatan Job Freelance' });
+
+    const $ = (id) => document.getElementById(id);
+    let db = Store.get();
+
+    // ---------- Isi pilihan ----------
+    function isiPegawai() {
+      const list = db.pegawai.filter((p) => p.status === 'freelance' && p.aktif);
+      $('fPegawai').innerHTML = '<option value="">— Pilih pegawai —</option>' +
+        list.map((p) => `<option value="${p.id}">${Fmt.esc(p.nama)} (${p.jabatan})</option>`).join('');
+    }
+    function isiPeriode() {
+      $('filterPeriode').innerHTML = Fmt.daftarPeriode(db.periodeAktif, 6)
+        .map((p) => `<option value="${p}">${Fmt.periode(p)}</option>`).join('');
+    }
+
+    // ---------- Tarif otomatis ----------
+    function onPegawaiChange() {
+      const p = Store.pegawai($('fPegawai').value);
+      const sel = $('fJenis');
+      $('fTarif').value = '';
+      if (!p) {
+        $('fPosisi').value = '';
+        sel.disabled = true;
+        sel.innerHTML = '<option value="">Pilih pegawai dahulu</option>';
+        return;
+      }
+      $('fPosisi').value = p.jabatan;
+      const jenis = Store.jenisUntukPosisi(p.jabatan);
+      sel.disabled = false;
+      sel.innerHTML = '<option value="">— Pilih jenis pekerjaan —</option>' +
+        jenis.map((j) => `<option value="${j.id}">${Fmt.esc(j.nama)}</option>`).join('');
+    }
+    function onJenisChange() {
+      const p = Store.pegawai($('fPegawai').value);
+      const t = p && Store.cariTarif($('fJenis').value, p.jabatan);
+      $('fTarif').value = t ? Fmt.rupiah(t.nominal) : '';
+    }
+
+    // ---------- Tabel ----------
+    function render() {
+      db = Store.get();
+      const periode = $('filterPeriode').value;
+      const status = $('filterStatus').value;
+      const cari = $('filterCari').value.trim().toLowerCase();
+
+      const rows = Store.jobPeriode(periode)
+        .map((j) => Object.assign({}, j, { peg: Store.pegawai(j.pegawaiId), jen: Store.jenis(j.jenisId) }))
+        .filter((j) => (!status || j.status === status) && (!cari || j.peg.nama.toLowerCase().includes(cari)))
+        .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.id.localeCompare(a.id));
+
+      $('tbodyJob').innerHTML = rows.length ? rows.map((j) => `
+        <tr>
+          <td class="text-muted small">${j.id}</td>
+          <td>${Fmt.tanggal(j.tanggal)}</td>
+          <td><div class="fw-medium">${Fmt.esc(j.peg.nama)}</div><div class="small text-muted">${j.posisi}</div></td>
+          <td>${Fmt.esc(j.jen.nama)}</td>
+          <td>${Fmt.esc(j.lokasi)}</td>
+          <td class="num">${Fmt.rupiah(j.nominal)}</td>
+          <td>${UI.statusBadge(j.status)}</td>
+          <td class="text-end">${j.status === 'tercatat'
+            ? `<button class="btn btn-sm btn-outline-danger" data-hapus="${j.id}" title="Hapus" aria-label="Hapus ${j.id}"><i class="bi bi-trash"></i></button>`
+            : `<i class="bi bi-lock text-muted" title="Sudah masuk pengajuan, tidak dapat diubah"></i>`}</td>
+        </tr>`).join('') : UI.emptyRow(8);
+
+      $('jumlahJob').textContent = `(${rows.length} job)`;
+      $('totalJob').textContent = Fmt.rupiah(rows.reduce((s, j) => s + j.nominal, 0));
+    }
+
+    // ---------- Simpan ----------
+    $('formJob').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const form = e.target;
+      let valid = true;
+      ['fTanggal', 'fPegawai', 'fJenis', 'fLokasi'].forEach((id) => {
+        const ok = $(id).value.trim() !== '';
+        $(id).classList.toggle('is-invalid', !ok);
+        valid = valid && ok;
+      });
+      if (!valid) return;
+
+      db = Store.get();
+      const p = Store.pegawai($('fPegawai').value);
+      const t = Store.cariTarif($('fJenis').value, p.jabatan);
+      const periode = $('fTanggal').value.slice(0, 7);
+      const pengajuanFreelance = Store.pengajuanAktif('freelance', periode);
+      if (pengajuanFreelance && pengajuanFreelance.status !== 'draft') {
+        UI.toast(`Rekap freelance ${Fmt.periode(periode)} sudah ${pengajuanFreelance.status}. Job tidak dapat ditambahkan ke periode ini.`, 'danger');
+        return;
+      }
+
+      const job = {
+        id: Store.nextId(db, 'JOB'),
+        tanggal: $('fTanggal').value,
+        pegawaiId: p.id, jenisId: t.jenisId, posisi: p.jabatan,
+        tarifId: t.id, nominal: t.nominal,
+        lokasi: $('fLokasi').value.trim(), keterangan: $('fKet').value.trim(),
+        status: 'tercatat', pengajuanId: null, dicatatOleh: Layout.session().username,
+      };
+      db.jobFreelance.push(job);
+      Store.save(db);
+
+      form.reset();
+      onPegawaiChange();
+      $('fTanggal').value = Fmt.hariIni();
+      $('filterPeriode').value = periode;
+      render();
+      UI.toast(`${job.id} tersimpan · ${Fmt.rupiah(job.nominal)}`);
+    });
+    $('formJob').addEventListener('reset', () => setTimeout(() => {
+      onPegawaiChange();
+      document.querySelectorAll('#formJob .is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+    }));
+    document.querySelectorAll('#formJob input, #formJob select').forEach((el) =>
+      el.addEventListener('change', () => el.classList.remove('is-invalid')));
+
+    // ---------- Hapus ----------
+    $('tbodyJob').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-hapus]');
+      if (!btn) return;
+      const id = btn.dataset.hapus;
+      const ok = await UI.confirm({ title: 'Hapus job?', body: `Job <b>${id}</b> akan dihapus dari daftar.`, okText: 'Hapus', okClass: 'btn-danger' });
+      if (!ok) return;
+      db = Store.get();
+      db.jobFreelance = db.jobFreelance.filter((j) => j.id !== id);
+      Store.save(db);
+      render();
+      UI.toast(`${id} dihapus`);
+    });
+
+    // ---------- Init ----------
+    isiPegawai();
+    isiPeriode();
+    $('fTanggal').value = Fmt.hariIni();
+    $('fPegawai').addEventListener('change', onPegawaiChange);
+    $('fJenis').addEventListener('change', onJenisChange);
+    ['filterPeriode', 'filterStatus'].forEach((id) => $(id).addEventListener('change', render));
+    $('filterCari').addEventListener('input', render);
+    render();
+  </script>
+</body>
+</html>
