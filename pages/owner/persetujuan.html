@@ -18,7 +18,7 @@
 
         <div class="row g-3">
           <!-- Daftar pengajuan -->
-          <div class="col-xxl-4">
+          <div class="col-12">
             <div class="card">
               <div class="card-header d-flex flex-wrap align-items-center gap-2">
                 <span><i class="bi bi-inboxes me-2"></i>Daftar Pengajuan</span>
@@ -32,7 +32,7 @@
               </div>
               <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                  <thead><tr><th>Pengajuan</th><th class="num">Total</th><th>Status</th></tr></thead>
+                  <thead><tr><th>No. Pengajuan</th><th>Jenis</th><th>Periode</th><th class="text-center">Pegawai</th><th>Diajukan</th><th class="num">Total</th><th>Status</th></tr></thead>
                   <tbody id="tbody"></tbody>
                 </table>
               </div>
@@ -40,7 +40,7 @@
           </div>
 
           <!-- Detail -->
-          <div class="col-xxl-8">
+          <div class="col-12">
             <div class="card" id="cardDetail">
               <div class="card-header d-flex align-items-center">
                 <span><i class="bi bi-file-earmark-text me-2"></i>Detail Pengajuan</span>
@@ -143,15 +143,18 @@
 
       $('tbody').innerHTML = rows.length ? rows.map((p) => `
         <tr class="${p.id === dipilih ? 'table-active' : ''}" style="cursor:pointer" data-pilih="${p.id}">
-          <td><div class="fw-medium">${UI.jenisPengajuan(p.jenis)}</div>
-            <div class="small text-muted">${p.id} · ${Fmt.periode(p.periode)} · ${p.detail.length} pegawai</div></td>
-          <td class="num">${Fmt.rupiah(p.total)}</td>
+          <td class="fw-semibold">${p.id === dipilih ? '<i class="bi bi-caret-right-fill text-primary me-1"></i>' : ''}${p.id}</td>
+          <td>${UI.jenisPengajuan(p.jenis)}</td>
+          <td>${Fmt.periode(p.periode)}</td>
+          <td class="text-center">${p.detail.length}</td>
+          <td class="text-nowrap">${Fmt.tanggal(p.tanggalDiajukan)}</td>
+          <td class="num fw-semibold">${Fmt.rupiah(p.total)}</td>
           <td>${UI.statusBadge(p.status)}</td>
-        </tr>`).join('') : UI.emptyRow(3);
+        </tr>`).join('') : UI.emptyRow(7);
 
       const p = db.pengajuan.find((x) => x.id === dipilih);
       if (!p) {
-        $('detail').innerHTML = '<div class="text-center text-muted py-5"><i class="bi bi-hand-index fs-3 d-block mb-1"></i>Pilih pengajuan di sebelah kiri untuk melihat rinciannya.</div>';
+        $('detail').innerHTML = '<div class="text-center text-muted py-5"><i class="bi bi-hand-index fs-3 d-block mb-1"></i>Pilih pengajuan pada daftar di atas untuk melihat rinciannya.</div>';
         $('aksi').classList.add('d-none');
         return;
       }
@@ -173,7 +176,7 @@
       dipilih = tr.dataset.pilih;
       history.replaceState(null, '', '?id=' + dipilih);
       render();
-      if (window.innerWidth < 1400) $('cardDetail').scrollIntoView({ behavior: 'smooth' });
+      $('cardDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     $('filterStatus').addEventListener('change', () => { dipilih = null; render(); });
 
