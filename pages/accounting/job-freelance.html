@@ -87,13 +87,13 @@
                 </div>
               </div>
               <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover align-middle mb-0 tabel-rapat">
                   <thead><tr>
-                    <th>No. Job</th><th>Tanggal</th><th>Pegawai</th><th>Jenis Pekerjaan</th><th>Lokasi</th><th class="num">Tarif</th><th>Status</th><th></th>
+                    <th>Tanggal / No. Job</th><th>Pegawai</th><th>Jenis Pekerjaan / Lokasi</th><th class="num">Tarif</th><th>Status</th><th></th>
                   </tr></thead>
                   <tbody id="tbodyJob"></tbody>
                   <tfoot><tr class="table-light fw-semibold">
-                    <td colspan="5">Total <span id="jumlahJob" class="text-muted fw-normal"></span></td>
+                    <td colspan="3">Total <span id="jumlahJob" class="text-muted fw-normal"></span></td>
                     <td class="num" id="totalJob"></td><td colspan="2"></td>
                   </tr></tfoot>
                 </table>
@@ -165,17 +165,15 @@
 
       $('tbodyJob').innerHTML = rows.length ? rows.map((j) => `
         <tr>
-          <td class="text-muted small">${j.id}</td>
-          <td>${Fmt.tanggal(j.tanggal)}</td>
+          <td class="text-nowrap"><div>${Fmt.tanggal(j.tanggal)}</div><div class="small text-muted">${j.id}</div></td>
           <td><div class="fw-medium">${Fmt.esc(j.peg.nama)}</div><div class="small text-muted">${j.posisi}</div></td>
-          <td>${Fmt.esc(j.jen.nama)}</td>
-          <td>${Fmt.esc(j.lokasi)}</td>
+          <td><div>${Fmt.esc(j.jen.nama)}</div><div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>${Fmt.esc(j.lokasi)}</div></td>
           <td class="num">${Fmt.rupiah(j.nominal)}</td>
           <td>${UI.statusBadge(j.status)}</td>
           <td class="text-end">${j.status === 'tercatat'
             ? `<button class="btn btn-sm btn-outline-danger" data-hapus="${j.id}" title="Hapus" aria-label="Hapus ${j.id}"><i class="bi bi-trash"></i></button>`
             : `<i class="bi bi-lock text-muted" title="Sudah masuk pengajuan, tidak dapat diubah"></i>`}</td>
-        </tr>`).join('') : UI.emptyRow(8);
+        </tr>`).join('') : UI.emptyRow(6);
 
       $('jumlahJob').textContent = `(${rows.length} job)`;
       $('totalJob').textContent = Fmt.rupiah(rows.reduce((s, j) => s + j.nominal, 0));
