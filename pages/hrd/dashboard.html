@@ -19,7 +19,7 @@
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
           <div>
             <h2 class="h5 fw-semibold mb-0" id="sapaan"></h2>
-            <div class="text-muted small">Ringkasan data pegawai CV Wira Medical Care.</div>
+            <div class="text-muted small">Ringkasan data pegawai dan absensi CV Wira Medical Care.</div>
           </div>
           <div class="ms-auto d-flex gap-2">
             <a class="btn btn-sm btn-outline-primary" href="pegawai.html?tambah=tetap"><i class="bi bi-person-plus me-1"></i>Pegawai Tetap</a>
@@ -34,6 +34,13 @@
             <div class="card mb-3">
               <div class="card-header"><i class="bi bi-list-check me-2"></i>Perlu Ditindaklanjuti</div>
               <div id="todo"></div>
+            </div>
+            <div class="card mb-3">
+              <div class="card-header d-flex align-items-center">
+                <span><i class="bi bi-calendar-check me-2"></i>Absensi <span id="periodeAbsensi"></span></span>
+                <a class="ms-auto small" href="absensi.html">Detail <i class="bi bi-arrow-right"></i></a>
+              </div>
+              <div class="card-body" id="absensi"></div>
             </div>
             <div class="card">
               <div class="card-header"><i class="bi bi-diagram-3 me-2"></i>Freelance Aktif per Posisi</div>
@@ -86,7 +93,7 @@
     const tanpaKomponen = tetap.filter((p) => !db.komponenGaji.some((k) => k.pegawaiId === p.id));
     const bebanTetap = db.komponenGaji
       .filter((k) => tetap.some((p) => p.id === k.pegawaiId))
-      .reduce((s, k) => s + k.gajiPokok + k.tunjanganJabatan + k.tunjanganMakanTransport, 0);
+      .reduce((s, k) => s + Store.totalKomponen(k), 0);
 
     const kartu = [
       ['Pegawai Tetap Aktif', tetap.length + ' orang', 'person-badge', 'success', 'pegawai.html?status=tetap'],
@@ -106,12 +113,26 @@
     const todo = [];
     tanpaKomponen.forEach((p) => todo.push(['danger', 'exclamation-triangle', `Komponen gaji ${Fmt.esc(p.nama)} belum diatur`, 'Belum ikut perhitungan gaji tetap Accounting.', 'komponen-gaji.html?id=' + p.id]));
     nonaktifDenganJob.forEach((p) => todo.push(['warning', 'hourglass-split', `${Fmt.esc(p.nama)} nonaktif, masih ada job belum dibayar`, 'Job tetap dibayar Accounting pada rekap periode berjalan.', 'pegawai.html?id=' + p.id]));
+    // Tanggal kerja yang sudah lewat tetapi absensinya belum lengkap
+    const belumAbsen = Store.hariKerja(db.periodeAktif).filter((t) => t <= Fmt.hariIni()
+      && tetap.some((p) => p.tanggalMasuk <= t && !db.absensi.some((a) => a.pegawaiId === p.id && a.tanggal === t)));
+    if (belumAbsen.length) todo.push(['warning', 'calendar-x', `Absensi ${belumAbsen.length} hari kerja belum lengkap`, belumAbsen.slice(0, 3).map(Fmt.tanggal).join(', ') + (belumAbsen.length > 3 ? ', …' : ''), 'absensi.html?tanggal=' + belumAbsen[0]]);
     $('todo').innerHTML = todo.length ? todo.map(([c, icon, judul, sub, href]) => `
       <a class="todo-item" href="${href}">
         <span class="todo-count bg-${c}-subtle text-${c}-emphasis"><i class="bi bi-${icon}"></i></span>
         <span class="flex-grow-1"><span class="d-block fw-medium">${judul}</span><span class="d-block small text-muted">${sub}</span></span>
         <i class="bi bi-chevron-right text-muted"></i></a>`).join('')
       : '<div class="text-center text-muted py-4"><i class="bi bi-check2-all fs-3 d-block mb-1"></i>Semua data pegawai sudah lengkap.</div>';
+
+    // ---------- Absensi periode aktif ----------
+    $('periodeAbsensi').textContent = Fmt.periode(db.periodeAktif);
+    const rekap = tetap.map((p) => ({ p, r: Store.rekapAbsensi(db, p.id, db.periodeAktif) }));
+    const pernahAlpha = rekap.filter((x) => x.r.alpha);
+    $('absensi').innerHTML = rekap.some((x) => x.r.total) ? `
+      <div class="row g-2 text-center">${Object.entries(UI.ABSENSI).map(([k, [label]]) => `
+        <div class="col-3"><div class="absen-kotak absen-${k}"><div class="fs-5 fw-bold" data-jumlah="${k}">${rekap.reduce((s, x) => s + x.r[k], 0)}</div><div class="small">${label}</div></div></div>`).join('')}</div>
+      <div class="small text-muted mt-2">${pernahAlpha.length ? 'Alpha: ' + pernahAlpha.map((x) => `${Fmt.esc(x.p.nama)} (${x.r.alpha})`).join(', ') : 'Tidak ada pegawai tetap yang alpha.'}</div>`
+      : '<div class="text-center text-muted py-2"><i class="bi bi-inbox me-1"></i>Belum ada data</div>';
 
     // ---------- Freelance per posisi ----------
     const jobBulan = db.jobFreelance.filter((j) => j.tanggal.startsWith(db.periodeAktif));

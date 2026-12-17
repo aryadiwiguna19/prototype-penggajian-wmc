@@ -18,7 +18,7 @@
 
         <div class="alert alert-light border small d-flex gap-2 mb-3">
           <i class="bi bi-info-circle text-primary"></i>
-          <div>Komponen gaji ini menjadi dasar perhitungan <b>gaji pegawai tetap</b> oleh Accounting setiap periode. Potongan kasbon diisi oleh Accounting saat menghitung gaji, bukan di sini. Perubahan tidak mengubah pengajuan yang sudah dibuat.</div>
+          <div>Komponen gaji ini menjadi dasar perhitungan <b>gaji pegawai tetap</b> oleh Accounting setiap periode. <b>Lembur</b> dan <b>potongan kasbon</b> diisi oleh Accounting saat menghitung gaji, bukan di sini. Perubahan tidak mengubah pengajuan yang sudah dibuat.</div>
         </div>
 
         <div class="card mb-3">
@@ -31,7 +31,7 @@
           </div>
           <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-              <thead><tr><th>Pegawai</th><th class="num">Gaji Pokok</th><th class="num">Tunj. Jabatan</th><th class="num">Tunj. Makan &amp; Transport</th><th class="num">Total per Bulan</th><th>Terakhir Diubah</th><th class="text-end">Aksi</th></tr></thead>
+              <thead><tr><th>Pegawai</th><th class="num">Gaji Pokok</th><th class="num">Tunj. Makan</th><th class="num">Tunj. Transport</th><th class="num">Total per Bulan</th><th>Terakhir Diubah</th><th class="text-end">Aksi</th></tr></thead>
               <tbody id="tbody"></tbody>
               <tfoot id="tfoot"></tfoot>
             </table>
@@ -70,14 +70,14 @@
             <div class="form-text" id="lamaPokok"></div>
           </div>
           <div class="mb-3">
-            <label class="form-label" for="fJabatan">Tunjangan jabatan</label>
-            <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control text-end" id="fJabatan" inputmode="numeric"></div>
-            <div class="form-text" id="lamaJabatan"></div>
-          </div>
-          <div class="mb-3">
-            <label class="form-label" for="fMakan">Tunjangan makan &amp; transport</label>
+            <label class="form-label" for="fMakan">Tunjangan makan</label>
             <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control text-end" id="fMakan" inputmode="numeric"></div>
             <div class="form-text" id="lamaMakan"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="fTransport">Tunjangan transport</label>
+            <div class="input-group"><span class="input-group-text">Rp</span><input class="form-control text-end" id="fTransport" inputmode="numeric"></div>
+            <div class="form-text" id="lamaTransport"></div>
           </div>
           <div class="mb-3">
             <label class="form-label" for="fKet">Keterangan perubahan</label>
@@ -112,10 +112,10 @@
     const formModal = bootstrap.Modal.getOrCreateInstance($('formModal'));
     const KOMP = [
       ['gajiPokok', 'Gaji pokok', 'fPokok', 'lamaPokok'],
-      ['tunjanganJabatan', 'Tunjangan jabatan', 'fJabatan', 'lamaJabatan'],
-      ['tunjanganMakanTransport', 'Tunj. makan & transport', 'fMakan', 'lamaMakan'],
+      ['tunjanganMakan', 'Tunjangan makan', 'fMakan', 'lamaMakan'],
+      ['tunjanganTransport', 'Tunjangan transport', 'fTransport', 'lamaTransport'],
     ];
-    const totalK = (k) => k.gajiPokok + k.tunjanganJabatan + k.tunjanganMakanTransport;
+    const totalK = Store.totalKomponen;
     let editId = null;
     let sorotId = null;
 
@@ -128,8 +128,8 @@
         const k = db.komponenGaji.find((x) => x.pegawaiId === p.id);
         if (k && p.aktif) jml += totalK(k);
         const kol = k
-          ? `<td class="num">${Fmt.rupiah(k.gajiPokok)}</td><td class="num">${Fmt.rupiah(k.tunjanganJabatan)}</td>
-             <td class="num">${Fmt.rupiah(k.tunjanganMakanTransport)}</td><td class="num fw-semibold">${Fmt.rupiah(totalK(k))}</td>
+          ? `<td class="num">${Fmt.rupiah(k.gajiPokok)}</td><td class="num">${Fmt.rupiah(k.tunjanganMakan)}</td>
+             <td class="num">${Fmt.rupiah(k.tunjanganTransport)}</td><td class="num fw-semibold">${Fmt.rupiah(totalK(k))}</td>
              <td class="small text-muted">${k.diubahTanggal ? Fmt.tanggal(k.diubahTanggal) : 'Data awal'}</td>`
           : `<td colspan="5"><span class="badge text-bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>Belum diatur</span>
              <span class="small text-muted ms-1">Belum ikut perhitungan gaji tetap.</span></td>`;
@@ -141,7 +141,7 @@
             ? `<button class="btn btn-sm ${k ? 'btn-outline-primary' : 'btn-primary'}" data-ubah="${p.id}"><i class="bi bi-${k ? 'pencil' : 'plus-lg'} me-1"></i>${k ? 'Ubah' : 'Atur'}</button>`
             : ''}</td></tr>`;
       }).join('') : UI.emptyRow(7);
-      $('tfoot').innerHTML = list.length ? `<tr class="table-light fw-semibold"><td colspan="4">Total beban gaji tetap per bulan (pegawai aktif, sebelum potongan)</td>
+      $('tfoot').innerHTML = list.length ? `<tr class="table-light fw-semibold"><td colspan="4">Total beban gaji tetap per bulan (pegawai aktif, sebelum lembur dan potongan)</td>
         <td class="num">${Fmt.rupiah(jml)}</td><td colspan="2"></td></tr>` : '';
 
       const riw = db.riwayatKomponen.slice().reverse();
@@ -190,7 +190,7 @@
     }
 
     function hitung() {
-      const baru = { gajiPokok: angka('fPokok'), tunjanganJabatan: angka('fJabatan'), tunjanganMakanTransport: angka('fMakan') };
+      const baru = { gajiPokok: angka('fPokok'), tunjanganMakan: angka('fMakan'), tunjanganTransport: angka('fTransport') };
       $('total').textContent = Fmt.rupiah(totalK(baru));
       // Peringatan kemungkinan salah input (mis. kelebihan/kekurangan satu angka nol)
       const k = db.komponenGaji.find((x) => x.pegawaiId === editId);
@@ -205,7 +205,7 @@
       $('peringatan').classList.toggle('d-none', !pesan.length);
       return baru;
     }
-    ['fPokok', 'fJabatan', 'fMakan'].forEach((id) => $(id).addEventListener('input', () => {
+    ['fPokok', 'fMakan', 'fTransport'].forEach((id) => $(id).addEventListener('input', () => {
       const n = Number($(id).value.replace(/\D/g, '')) || 0;
       $(id).value = fmtInput(n);
       hitung();

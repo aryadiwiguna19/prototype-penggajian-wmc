@@ -37,16 +37,17 @@
             <span><i class="bi bi-person-badge me-2"></i>Perhitungan Gaji Pegawai Tetap <span id="judulPeriode" class="text-muted fw-normal"></span></span>
           </div>
           <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0 tabel-rapat">
               <thead><tr>
-                <th>Pegawai</th><th class="num">Gaji Pokok</th><th class="num">Tunj. Jabatan</th>
-                <th class="num">Tunj. Makan &amp; Transport</th><th class="num">Bruto</th>
-                <th class="num" style="min-width:170px">Potongan Kasbon</th><th class="num">Total Diterima</th>
+                <th>Pegawai</th><th class="num">Gaji Pokok</th><th class="num">Tunj. Makan</th>
+                <th class="num">Tunj. Transport</th><th class="num" style="min-width:100px">Lembur</th><th class="num">Bruto</th>
+                <th class="num" style="min-width:100px">Potongan Kasbon</th><th class="num">Total Diterima</th>
               </tr></thead>
               <tbody id="tbody"></tbody>
               <tfoot id="tfoot"></tfoot>
             </table>
           </div>
+          <div class="card-body py-2 small text-muted border-top"><i class="bi bi-calendar-check me-1"></i>Rekap kehadiran berasal dari <b>Data Absensi</b> HRD dan hanya sebagai informasi; tidak mengubah perhitungan gaji.</div>
           <div class="card-footer bg-white d-flex flex-wrap gap-2 align-items-center" id="aksiBawah"></div>
         </div>
 
@@ -116,7 +117,7 @@
           Belum ada perhitungan gaji tetap untuk ${Fmt.periode(periodeDipilih())}. Klik <b>Buat Perhitungan</b> untuk menghitung dari komponen gaji yang dikelola HRD.</div>`;
       } else if (m === 'preview' || m === 'draft') {
         alert = `<div class="alert alert-light border small"><i class="bi bi-pencil-square me-1"></i>
-          Gaji pokok dan tunjangan diambil dari <b>Komponen Gaji Tetap</b> (HRD) dan tidak dapat diubah di sini. Isi <b>potongan kasbon</b> bila ada, lalu simpan sebagai draft atau ajukan ke Owner.</div>`;
+          Gaji pokok dan tunjangan diambil dari <b>Komponen Gaji Tetap</b> (HRD) dan tidak dapat diubah di sini. Isi <b>lembur</b> dan <b>potongan kasbon</b> bila ada, lalu simpan sebagai draft atau ajukan ke Owner.</div>`;
         if (m === 'draft' && p.catatanOwner) {
           alert = `<div class="alert alert-warning small"><i class="bi bi-arrow-repeat me-1"></i>Sedang diperbaiki setelah ditolak. Catatan Owner: <b>${Fmt.esc(p.catatanOwner)}</b></div>` + alert;
         }
@@ -140,21 +141,28 @@
       // Tabel
       $('tbody').innerHTML = detail.length ? detail.map((d) => {
         const peg = Store.pegawai(d.pegawaiId) || { nama: d.pegawaiId, jabatan: '-' };
+        const lbr = edit
+          ? `<input type="number" class="form-control form-control-sm text-end" data-lembur="${d.pegawaiId}" min="0" step="1000"
+               value="${d.lembur || 0}" aria-label="Lembur ${Fmt.esc(peg.nama)}">
+             <div class="invalid-feedback text-start">Lembur minimal Rp0.</div>`
+          : (d.lembur ? Fmt.rupiah(d.lembur) : '-');
         const pot = edit
           ? `<input type="number" class="form-control form-control-sm text-end" data-pot="${d.pegawaiId}" min="0" step="1000"
                value="${d.potonganKasbon || 0}" aria-label="Potongan kasbon ${Fmt.esc(peg.nama)}">
-             <div class="invalid-feedback text-start">Potongan 0 s.d. ${Fmt.rupiah(d.bruto)}.</div>`
+             <div class="invalid-feedback text-start">Potongan Rp0 sampai sebesar bruto.</div>`
           : (d.potonganKasbon ? '−' + Fmt.rupiah(d.potonganKasbon) : '-');
         return `<tr>
-          <td><div class="fw-medium">${Fmt.esc(peg.nama)}</div><div class="small text-muted">${Fmt.esc(peg.nip || '')} · ${Fmt.esc(peg.jabatan)}</div></td>
+          <td><div class="fw-medium">${Fmt.esc(peg.nama)}</div><div class="small text-muted">${Fmt.esc(peg.nip || '')} · ${Fmt.esc(peg.jabatan)}</div>
+            <div class="mt-1 text-nowrap" data-absensi="${d.pegawaiId}">${UI.rekapAbsensi(Store.rekapAbsensi(db, d.pegawaiId, periodeDipilih()))}</div></td>
           <td class="num">${Fmt.rupiah(d.gajiPokok)}</td>
-          <td class="num">${Fmt.rupiah(d.tunjanganJabatan)}</td>
-          <td class="num">${Fmt.rupiah(d.tunjanganMakanTransport)}</td>
-          <td class="num">${Fmt.rupiah(d.bruto)}</td>
+          <td class="num">${Fmt.rupiah(d.tunjanganMakan)}</td>
+          <td class="num">${Fmt.rupiah(d.tunjanganTransport)}</td>
+          <td class="num">${lbr}</td>
+          <td class="num" data-bruto="${d.pegawaiId}">${Fmt.rupiah(d.bruto)}</td>
           <td class="num">${pot}</td>
           <td class="num fw-semibold" data-total="${d.pegawaiId}">${Fmt.rupiah(d.total)}</td>
         </tr>`;
-      }).join('') : UI.emptyRow(7);
+      }).join('') : UI.emptyRow(8);
 
       renderTotal();
       renderAksi(m, p);
@@ -170,8 +178,8 @@
       const s = (k) => detail.reduce((a, d) => a + (d[k] || 0), 0);
       $('tfoot').innerHTML = detail.length ? `<tr class="table-light fw-semibold">
         <td>Total (${detail.length} pegawai)</td>
-        <td class="num">${Fmt.rupiah(s('gajiPokok'))}</td><td class="num">${Fmt.rupiah(s('tunjanganJabatan'))}</td>
-        <td class="num">${Fmt.rupiah(s('tunjanganMakanTransport'))}</td><td class="num">${Fmt.rupiah(s('bruto'))}</td>
+        <td class="num">${Fmt.rupiah(s('gajiPokok'))}</td><td class="num">${Fmt.rupiah(s('tunjanganMakan'))}</td>
+        <td class="num">${Fmt.rupiah(s('tunjanganTransport'))}</td><td class="num">${s('lembur') ? Fmt.rupiah(s('lembur')) : '-'}</td><td class="num">${Fmt.rupiah(s('bruto'))}</td>
         <td class="num">${s('potonganKasbon') ? '−' + Fmt.rupiah(s('potonganKasbon')) : '-'}</td>
         <td class="num">${Fmt.rupiah(s('total'))}</td></tr>` : '';
 
@@ -206,25 +214,36 @@
       $('aksiBawah').classList.toggle('d-none', !bawah);
     }
 
-    // ---------- Input potongan (hitung langsung) ----------
+    // ---------- Input lembur & potongan (hitung langsung) ----------
+    // Keduanya diperiksa bersama karena batas potongan (bruto) ikut berubah bila lembur berubah.
     $('tbody').addEventListener('input', (e) => {
-      const inp = e.target.closest('[data-pot]');
+      const inp = e.target.closest('[data-pot], [data-lembur]');
       if (!inp) return;
-      const d = detailAktif().find((x) => x.pegawaiId === inp.dataset.pot);
-      const v = Number(inp.value);
-      const ok = inp.value !== '' && Number.isFinite(v) && v >= 0 && v <= d.bruto;
-      inp.classList.toggle('is-invalid', !ok);
-      if (ok) {
-        d.potonganKasbon = v;
-        d.total = d.bruto - v;
-        document.querySelector(`[data-total="${d.pegawaiId}"]`).textContent = Fmt.rupiah(d.total);
-        renderTotal();
+      const id = inp.dataset.pot || inp.dataset.lembur;
+      const d = detailAktif().find((x) => x.pegawaiId === id);
+      const iLembur = document.querySelector(`[data-lembur="${id}"]`);
+      const iPot = document.querySelector(`[data-pot="${id}"]`);
+      const bulat = (el) => el.value !== '' && Number.isInteger(Number(el.value)) && Number(el.value) >= 0;
+
+      const okLembur = bulat(iLembur);
+      iLembur.classList.toggle('is-invalid', !okLembur);
+      if (okLembur) {
+        d.lembur = Number(iLembur.value);
+        d.bruto = Store.totalKomponen(d) + d.lembur;
       }
+      const okPot = bulat(iPot) && Number(iPot.value) <= d.bruto;
+      iPot.classList.toggle('is-invalid', !okPot);
+      if (okPot) d.potonganKasbon = Number(iPot.value);
+      d.total = d.bruto - d.potonganKasbon;
+
+      document.querySelector(`[data-bruto="${id}"]`).textContent = Fmt.rupiah(d.bruto);
+      document.querySelector(`[data-total="${id}"]`).textContent = Fmt.rupiah(d.total);
+      renderTotal();
     });
 
     function formValid() {
       const bad = document.querySelectorAll('#tbody .is-invalid');
-      if (bad.length) { bad[0].focus(); UI.toast('Periksa kembali isian potongan kasbon.', 'danger'); return false; }
+      if (bad.length) { bad[0].focus(); UI.toast('Periksa kembali isian lembur dan potongan kasbon.', 'danger'); return false; }
       return true;
     }
 
@@ -292,9 +311,11 @@
 
       if (aksi === 'hitung-ulang') {
         const p = pengajuanIni();
+        if (!formValid()) return;
         const pot = {};
-        p.detail.forEach((d) => { pot[d.pegawaiId] = d.potonganKasbon; });
-        p.detail = Store.hitungDetailTetap(db, pot);
+        const lembur = {};
+        p.detail.forEach((d) => { pot[d.pegawaiId] = d.potonganKasbon; lembur[d.pegawaiId] = d.lembur; });
+        p.detail = Store.hitungDetailTetap(db, pot, lembur);
         render();
         UI.toast('Komponen gaji dimuat ulang. Klik Simpan Draft untuk menyimpan.', 'info');
       }

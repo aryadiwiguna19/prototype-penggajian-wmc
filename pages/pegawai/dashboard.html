@@ -133,11 +133,11 @@
       $('judulRincian').innerHTML = '<i class="bi bi-cash-stack me-2"></i>Komponen Gaji Bulanan Saya';
       $('theadRincian').innerHTML = '<tr><th>Komponen</th><th class="num">Nominal</th></tr>';
       $('tbodyRincian').innerHTML = k ? [
-        ['Gaji pokok', k.gajiPokok], ['Tunjangan jabatan', k.tunjanganJabatan], ['Tunjangan makan & transport', k.tunjanganMakanTransport],
+        ['Gaji pokok', k.gajiPokok], ['Tunjangan makan', k.tunjanganMakan], ['Tunjangan transport', k.tunjanganTransport],
       ].map(([l, v]) => `<tr><td>${l}</td><td class="num">${Fmt.rupiah(v)}</td></tr>`).join('') : UI.emptyRow(2);
-      $('tfootRincian').innerHTML = k ? `<tr class="table-light fw-semibold"><td>Total sebelum potongan</td>
-        <td class="num">${Fmt.rupiah(k.gajiPokok + k.tunjanganJabatan + k.tunjanganMakanTransport)}</td></tr>
-        <tr><td colspan="2" class="small text-muted">Potongan kasbon (bila ada) dihitung Accounting setiap periode dan tampil di slip.</td></tr>` : '';
+      $('tfootRincian').innerHTML = k ? `<tr class="table-light fw-semibold"><td>Total sebelum lembur dan potongan</td>
+        <td class="num">${Fmt.rupiah(Store.totalKomponen(k))}</td></tr>
+        <tr><td colspan="2" class="small text-muted">Lembur dan potongan kasbon (bila ada) dihitung Accounting setiap periode dan tampil di slip.</td></tr>` : '';
     }
 
     // ---------- Profil ----------

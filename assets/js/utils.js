@@ -139,6 +139,15 @@
       return `<tr><td colspan="${colspan}" class="text-center text-muted py-4"><i class="bi bi-inbox me-1"></i>${text || 'Belum ada data'}</td></tr>`;
     },
 
+    /** Status absensi: [label, huruf] — warna di kelas CSS .absen-<status> */
+    ABSENSI: { hadir: ['Hadir', 'H'], izin: ['Izin', 'I'], sakit: ['Sakit', 'S'], alpha: ['Alpha', 'A'] },
+    /** Ringkasan kehadiran satu pegawai (hasil Store.rekapAbsensi) → deretan label kecil */
+    rekapAbsensi(r) {
+      if (!r.total) return '<span class="small text-muted">Absensi belum diisi</span>';
+      return Object.entries(UI.ABSENSI).map(([k, [label]]) =>
+        `<span class="absen-label ${r[k] ? 'absen-' + k : 'absen-kosong'}">${label} ${r[k]}</span>`).join(' ');
+    },
+
     /** 'tetap' → 'Gaji Pegawai Tetap', 'freelance' → 'Upah Freelance' */
     jenisPengajuan(jenis) {
       return jenis === 'tetap' ? 'Gaji Pegawai Tetap' : 'Upah Freelance';
@@ -184,15 +193,19 @@
 
       let tabel;
       if (p.jenis === 'tetap') {
-        tabel = `<div class="table-responsive"><table class="table table-sm align-middle">
-          <thead><tr><th>Pegawai</th><th class="num">Gaji Pokok</th><th class="num">Tunj. Jabatan</th><th class="num">Tunj. Makan & Transport</th><th class="num">Bruto</th><th class="num">Potongan Kasbon</th><th class="num">Diterima</th></tr></thead>
+        const jml = (k) => p.detail.reduce((s, d) => s + (d[k] || 0), 0);
+        tabel = `<div class="table-responsive"><table class="table table-sm align-middle tabel-rapat">
+          <thead><tr><th>Pegawai</th><th class="num">Gaji Pokok</th><th class="num">Tunj. Makan</th><th class="num">Tunj. Transport</th><th class="num">Lembur</th><th class="num">Bruto</th><th class="num">Potongan Kasbon</th><th class="num">Diterima</th></tr></thead>
           <tbody>${p.detail.length ? p.detail.map((d) => `<tr>
             <td><div class="fw-medium">${Fmt.esc(peg(d.pegawaiId).nama)}</div><div class="small text-muted">${Fmt.esc(peg(d.pegawaiId).jabatan)}</div></td>
-            <td class="num">${Fmt.rupiah(d.gajiPokok)}</td><td class="num">${Fmt.rupiah(d.tunjanganJabatan)}</td>
-            <td class="num">${Fmt.rupiah(d.tunjanganMakanTransport)}</td><td class="num">${Fmt.rupiah(d.bruto)}</td>
+            <td class="num">${Fmt.rupiah(d.gajiPokok)}</td><td class="num">${Fmt.rupiah(d.tunjanganMakan)}</td>
+            <td class="num">${Fmt.rupiah(d.tunjanganTransport)}</td><td class="num">${d.lembur ? Fmt.rupiah(d.lembur) : '-'}</td>
+            <td class="num">${Fmt.rupiah(d.bruto)}</td>
             <td class="num">${d.potonganKasbon ? '−' + Fmt.rupiah(d.potonganKasbon) : '-'}</td>
-            <td class="num fw-semibold">${Fmt.rupiah(d.total)}</td></tr>`).join('') : UI.emptyRow(7)}</tbody>
-          <tfoot><tr class="table-light fw-semibold"><td colspan="6">Total (${p.detail.length} pegawai)</td><td class="num">${Fmt.rupiah(p.total)}</td></tr></tfoot>
+            <td class="num fw-semibold">${Fmt.rupiah(d.total)}</td></tr>`).join('') : UI.emptyRow(8)}</tbody>
+          <tfoot><tr class="table-light fw-semibold"><td>Total (${p.detail.length} pegawai)</td>
+            ${['gajiPokok', 'tunjanganMakan', 'tunjanganTransport', 'lembur', 'bruto'].map((k) => `<td class="num">${Fmt.rupiah(jml(k))}</td>`).join('')}
+            <td class="num">${jml('potonganKasbon') ? '−' + Fmt.rupiah(jml('potonganKasbon')) : '-'}</td><td class="num">${Fmt.rupiah(p.total)}</td></tr></tfoot>
         </table></div>`;
       } else {
         const rows = p.detail.map((d) => {
@@ -240,8 +253,9 @@
         isi = `<table class="table table-sm slip-table mb-0"><tbody>
           <tr class="slip-sub"><td colspan="2">Pendapatan</td></tr>
           ${baris('Gaji pokok', Fmt.rupiah(d.gajiPokok))}
-          ${baris('Tunjangan jabatan', Fmt.rupiah(d.tunjanganJabatan))}
-          ${baris('Tunjangan makan &amp; transport', Fmt.rupiah(d.tunjanganMakanTransport))}
+          ${baris('Tunjangan makan', Fmt.rupiah(d.tunjanganMakan))}
+          ${baris('Tunjangan transport', Fmt.rupiah(d.tunjanganTransport))}
+          ${baris('Lembur', Fmt.rupiah(d.lembur))}
           ${baris('Total pendapatan (bruto)', Fmt.rupiah(d.bruto), 'fw-semibold')}
           <tr class="slip-sub"><td colspan="2">Potongan</td></tr>
           ${baris('Potongan kasbon', d.potonganKasbon ? '−' + Fmt.rupiah(d.potonganKasbon) : Fmt.rupiah(0))}

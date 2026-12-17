@@ -118,11 +118,13 @@
       } else {
         const beda = p.detail.filter((d) => {
           const k = db.komponenGaji.find((x) => x.pegawaiId === d.pegawaiId);
-          return !k || k.gajiPokok !== d.gajiPokok || k.tunjanganJabatan !== d.tunjanganJabatan || k.tunjanganMakanTransport !== d.tunjanganMakanTransport;
+          return !k || k.gajiPokok !== d.gajiPokok || k.tunjanganMakan !== d.tunjanganMakan || k.tunjanganTransport !== d.tunjanganTransport;
         });
         hasil.push(beda.length
           ? { ok: false, teks: `Komponen gaji ${beda.length} pegawai berbeda dengan data HRD saat ini.` }
           : { ok: true, teks: `Komponen gaji ${p.detail.length} pegawai sesuai data HRD.` });
+        const lbr = p.detail.filter((d) => d.lembur > 0);
+        if (lbr.length) hasil.push({ ok: true, info: true, teks: `Ada lembur untuk ${lbr.length} pegawai (total ${Fmt.rupiah(lbr.reduce((s, d) => s + d.lembur, 0))}).` });
         const pot = p.detail.filter((d) => d.potonganKasbon > 0);
         if (pot.length) hasil.push({ ok: true, info: true, teks: `Ada potongan kasbon untuk ${pot.length} pegawai (total ${Fmt.rupiah(pot.reduce((s, d) => s + d.potonganKasbon, 0))}).` });
       }

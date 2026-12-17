@@ -52,16 +52,20 @@ Contoh kerangka: lihat `pages/_template.html` dan halaman acuan `pages/accountin
 - ID baru: `Store.nextId(db, 'JOB')` → `JOB-0028` (menaikkan counter di `db` yang sama, lalu `Store.save(db)`). Pegawai: `Store.nextId(db, 'F', {sep:'', pad:3})` → `F011`.
 - Status pengajuan & warnanya ada di `UI.statusBadge(status)`.
 - Helper bersama (pakai ulang, jangan duplikasi):
-  - `Store.pengajuanPeriode(db, jenis, periode)`, `Store.ubahStatus(p, status, aksi, oleh)` (sekaligus isi `riwayat`), `Store.catatRiwayat`, `Store.lepasJob(db, pengajuanId, [jobIds])`, `Store.hitungDetailTetap`, `Store.hitungDetailFreelance`, `Store.hitungTotal`.
+  - `Store.pengajuanPeriode(db, jenis, periode)`, `Store.ubahStatus(p, status, aksi, oleh)` (sekaligus isi `riwayat`), `Store.catatRiwayat`, `Store.lepasJob(db, pengajuanId, [jobIds])`, `Store.hitungDetailTetap(db, potongan, lembur)`, `Store.totalKomponen(k)` (pokok + tunjangan makan + transport, tanpa lembur), `Store.hitungDetailFreelance`, `Store.hitungTotal`.
   - `Store.ringkasanPeriode(db, periode)` → nilai & status tetap/freelance per periode (pakai `ringkasanHistoris` untuk bulan sebelum sistem).
   - Tarif tidak pernah diedit di tempat: ubah = nonaktifkan lama (`nonaktifTanggal`) + tarif baru (`menggantikan`), agar job lama dan riwayat tetap benar.
   - Halaman Pegawai: `Store.pembayaranPegawai(db, pegawaiId)` → [{pengajuan, detail}] (hanya `dibayar`, milik sendiri), `UI.slip(db, pengajuan, detail)` (HTML slip), `Fmt.terbilang(n)`. Cetak slip: isi `#printArea` lalu `body.cetak-slip` + `window.print()`.
+  - Absensi (`db.absensi`: {id, pegawaiId, tanggal, status: hadir|izin|sakit|alpha}): `Store.hariKerja(periode)`, `Store.rekapAbsensi(db, pegawaiId, periode)`, `Store.setAbsensi(db, pegawaiId, tanggal, status)` (satu status per tanggal; status kosong = hapus), `UI.ABSENSI`, `UI.rekapAbsensi(rekap)`. Absensi hanya informasi, jangan dipakai di rumus gaji.
+  - User (`db.users`: {id, username, nama, role, pegawaiId, aktif}): `Store.namaUser(db, u)`. Tidak ada hapus, hanya nonaktif; username terkunci. `Layout.init` mencocokkan sesi dengan `db.users` dan mengeluarkan akun nonaktif.
+  - Tabel dengan banyak kolom angka: tambahkan kelas `tabel-rapat`.
   - Pegawai: status (tetap/freelance) tidak bisa diubah setelah dibuat; tidak ada hapus, hanya nonaktif. No. rekening + bank harus unik. Komponen gaji yang diubah HRD dicatat di `db.riwayatKomponen` ({tanggal, pegawaiId, oleh, keterangan, perubahan[]}); kolom ini tidak ada di seed (dibuat saat pertama dipakai).
   - `UI.detailPengajuan(p)` (HTML rincian lengkap, untuk modal), `UI.modal({title, body, size})`, `UI.jurnalRows(list, highlightId)` (tbody buku jurnal, tabel diberi kelas `table-jurnal`), `UI.jenisPengajuan(jenis)`.
 - Tema hijau-putih mengikuti logo: sidebar putih, hijau tua `--wmc-primary` (tombol, menu aktif, teks), hijau logo `--wmc-green` hanya aksen. Badge "Disetujui" memakai kelas `text-bg-biru` agar beda dari "Dibayar".
 
 ## Aturan bisnis kunci (lihat PRD bagian 5 dan 7)
 - Tarif job **selalu** dari master `db.tarif` (jenis pekerjaan × posisi). Input tarif read-only.
+- Gaji tetap: bruto = gaji pokok + tunjangan makan + tunjangan transport + lembur; total = bruto − potongan kasbon. Lembur & kasbon diisi Accounting per periode.
 - Alur pengajuan: draft → diajukan → disetujui/ditolak → dibayar. Bayar hanya jika `disetujui`.
 - Saat dibayar → buat jurnal otomatis lewat `Store.buatJurnalPembayaran(db, pengajuan, {tanggal, akunKas, noBukti})`, set `pengajuan.jurnalId`, ubah status job terkait menjadi `dibayar`, lalu `Store.save(db)`.
 - Status job: `tercatat` → `direkap` (saat masuk pengajuan freelance, isi `job.pengajuanId`) → `dibayar`. Jika pengajuan freelance ditolak lalu diperbaiki/dihapus, job yang dilepas kembali ke `tercatat`.
@@ -76,4 +80,4 @@ Contoh kerangka: lihat `pages/_template.html` dan halaman acuan `pages/accountin
 - Responsif: di layar < 768px sel tabel dalam `.table-responsive` tidak membungkus (tabel digeser), jadi selalu bungkus tabel dengan `.table-responsive`. Kartu ringkasan pakai `col-sm-6 col-xl-3` (bukan `col-6`). Aturan HP ditulis di `@media screen and (...)` agar tidak ikut saat cetak.
 
 ## Cara cek
-Buka `index.html` di browser (atau Live Server di VS Code). Setelah mengubah `data.js`, klik **Reset Data Demo** di halaman login.
+Buka `index.html` di browser (atau Live Server di VS Code). Setelah mengubah `data.js`, klik **Reset Data Demo** di halaman login (atau naikkan `SEED.versi` agar data lama di browser otomatis diganti).

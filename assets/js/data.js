@@ -36,11 +36,11 @@
 
   // Komponen gaji pegawai tetap (per bulan)
   const komponenGaji = [
-    { pegawaiId: 'P001', gajiPokok: 3200000, tunjanganJabatan: 300000, tunjanganMakanTransport: 500000 },
-    { pegawaiId: 'P002', gajiPokok: 3800000, tunjanganJabatan: 500000, tunjanganMakanTransport: 500000 },
-    { pegawaiId: 'P003', gajiPokok: 3100000, tunjanganJabatan: 250000, tunjanganMakanTransport: 600000 },
-    { pegawaiId: 'P004', gajiPokok: 3000000, tunjanganJabatan: 200000, tunjanganMakanTransport: 500000 },
-    { pegawaiId: 'P005', gajiPokok: 3300000, tunjanganJabatan: 350000, tunjanganMakanTransport: 500000 },
+    { pegawaiId: 'P001', gajiPokok: 3500000, tunjanganMakan: 300000, tunjanganTransport: 200000 },
+    { pegawaiId: 'P002', gajiPokok: 4300000, tunjanganMakan: 300000, tunjanganTransport: 200000 },
+    { pegawaiId: 'P003', gajiPokok: 3350000, tunjanganMakan: 300000, tunjanganTransport: 300000 },
+    { pegawaiId: 'P004', gajiPokok: 3200000, tunjanganMakan: 300000, tunjanganTransport: 200000 },
+    { pegawaiId: 'P005', gajiPokok: 3650000, tunjanganMakan: 300000, tunjanganTransport: 200000 },
   ];
 
   const jenisPekerjaan = [
@@ -70,11 +70,11 @@
   ];
 
   const users = [
-    { username: 'owner', nama: 'I Made Wira Santika', role: 'owner' },
-    { username: 'hrd', nama: 'Ni Luh Ayu Pradnyani', role: 'hrd' },
-    { username: 'accounting', nama: 'Kadek Dewi Anggreni', role: 'accounting' },
-    { username: 'pegawai', nama: 'I Putu Gede Arsana', role: 'pegawai', pegawaiId: 'P002' },
-    { username: 'freelance', nama: 'Ni Luh Putu Sari', role: 'pegawai', pegawaiId: 'F001' },
+    { id: 'U001', username: 'owner', nama: 'I Made Wira Santika', role: 'owner', pegawaiId: null, aktif: true },
+    { id: 'U002', username: 'hrd', nama: 'Ni Luh Ayu Pradnyani', role: 'hrd', pegawaiId: null, aktif: true },
+    { id: 'U003', username: 'accounting', nama: 'Kadek Dewi Anggreni', role: 'accounting', pegawaiId: null, aktif: true },
+    { id: 'U004', username: 'pegawai', nama: 'I Putu Gede Arsana', role: 'pegawai', pegawaiId: 'P002', aktif: true },
+    { id: 'U005', username: 'freelance', nama: 'Ni Luh Putu Sari', role: 'pegawai', pegawaiId: 'F001', aktif: true },
   ];
 
   // ---- Job freelance: [id, tanggal, pegawaiId, jenisId, lokasi]
@@ -129,15 +129,17 @@
   });
 
   // ---- Pengajuan pembayaran
-  function detailTetap(potonganMap) {
+  function detailTetap(potonganMap, lemburMap) {
     return komponenGaji.map((k) => {
       const potongan = (potonganMap && potonganMap[k.pegawaiId]) || 0;
-      const bruto = k.gajiPokok + k.tunjanganJabatan + k.tunjanganMakanTransport;
+      const lembur = (lemburMap && lemburMap[k.pegawaiId]) || 0;
+      const bruto = k.gajiPokok + k.tunjanganMakan + k.tunjanganTransport + lembur;
       return {
         pegawaiId: k.pegawaiId,
         gajiPokok: k.gajiPokok,
-        tunjanganJabatan: k.tunjanganJabatan,
-        tunjanganMakanTransport: k.tunjanganMakanTransport,
+        tunjanganMakan: k.tunjanganMakan,
+        tunjanganTransport: k.tunjanganTransport,
+        lembur,
         potonganKasbon: potongan,
         bruto,
         total: bruto - potongan,
@@ -156,9 +158,9 @@
   }
   const sum = (arr, key) => arr.reduce((s, x) => s + x[key], 0);
 
-  const dTetapOkt = detailTetap({ P003: 500000 });
+  const dTetapOkt = detailTetap({ P003: 500000 }, { P002: 200000, P003: 150000 });
   const dFreeOkt = detailFreelance('2026-10');
-  const dTetapNov = detailTetap({ P004: 300000 });
+  const dTetapNov = detailTetap({ P004: 300000 }, { P002: 150000, P005: 100000 });
 
   const pengajuan = [
     {
@@ -230,12 +232,35 @@
     { periode: '2026-09', tetap: 20600000, freelance: 2775000 },
   ];
 
+  // ---- Absensi pegawai tetap (hari kerja Senin–Sabtu). Selain daftar di bawah = hadir.
+  // 30 Nov 2026 sengaja belum diisi sebagai bahan uji "Input per Tanggal".
+  const tidakHadir = {
+    'P001|2026-10-14': 'izin', 'P002|2026-10-20': 'sakit', 'P003|2026-10-08': 'sakit', 'P003|2026-10-09': 'sakit',
+    'P003|2026-10-26': 'alpha', 'P004|2026-10-17': 'izin', 'P005|2026-10-22': 'izin',
+    'P001|2026-11-12': 'sakit', 'P002|2026-11-07': 'izin', 'P003|2026-11-16': 'alpha', 'P003|2026-11-17': 'izin',
+    'P004|2026-11-10': 'sakit', 'P004|2026-11-11': 'sakit', 'P005|2026-11-21': 'alpha',
+  };
+  const absensi = [];
+  [['2026-10', 31], ['2026-11', 29]].forEach(([periode, akhir]) => {
+    const [y, m] = periode.split('-').map(Number);
+    for (let h = 1; h <= akhir; h++) {
+      if (new Date(y, m - 1, h).getDay() === 0) continue; // Minggu libur
+      const tanggal = periode + '-' + String(h).padStart(2, '0');
+      pegawai.filter((p) => p.status === 'tetap').forEach((p) => {
+        absensi.push({
+          id: 'ABS-' + String(absensi.length + 1).padStart(4, '0'), pegawaiId: p.id, tanggal,
+          status: tidakHadir[p.id + '|' + tanggal] || 'hadir',
+        });
+      });
+    }
+  });
+
   window.SEED = {
-    versi: 1,
+    versi: 2,
     perusahaan: { nama: 'CV Wira Medical Care', alamat: 'Jl. Palapa XIV No. 2, Sesetan, Denpasar Selatan' },
     periodeAktif: '2026-11',
     akun, posisiFreelance, pegawai, komponenGaji, jenisPekerjaan, tarif, users,
-    jobFreelance, pengajuan, jurnal, ringkasanHistoris,
-    counters: { JOB: 27, PG: 3, JU: 2, TR: 11, JP: 8, P: 5, F: 10 },
+    jobFreelance, pengajuan, jurnal, ringkasanHistoris, absensi,
+    counters: { JOB: 27, PG: 3, JU: 2, TR: 11, JP: 8, P: 5, F: 10, U: 5, ABS: absensi.length },
   };
 })();

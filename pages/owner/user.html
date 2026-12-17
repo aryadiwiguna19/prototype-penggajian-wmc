@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- O-06: Data user (DFD proses 1.2) -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="alert alert-light border small d-flex gap-2 mb-3">
+          <i class="bi bi-info-circle text-primary"></i>
+          <div>Setiap user memiliki satu role yang menentukan menu yang dapat dibuka. Akun tidak dihapus, hanya <b>dinonaktifkan</b>, agar riwayat pengajuan tetap dapat ditelusuri.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span><i class="bi bi-person-gear me-2"></i>Daftar User</span>
+            <button class="btn btn-sm btn-primary ms-auto" id="btnTambah"><i class="bi bi-person-plus me-1"></i>Tambah User</button>
+          </div>
+          <div class="card-body border-bottom py-2">
+            <div class="row g-2">
+              <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text"><i class="bi bi-search"></i></span>
+                  <input class="form-control" id="cari" placeholder="Cari username atau nama…" aria-label="Cari user">
+                </div>
+              </div>
+              <div class="col-6 col-md-3"><select class="form-select form-select-sm" id="filterRole" aria-label="Role"></select></div>
+              <div class="col-6 col-md-2">
+                <select class="form-select form-select-sm" id="filterAktif" aria-label="Status akun">
+                  <option value="">Semua status</option><option value="aktif">Aktif</option><option value="nonaktif">Nonaktif</option>
+                </select>
+              </div>
+              <div class="col-md-2 text-md-end small text-muted align-self-center" id="jumlah"></div>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Pegawai Terkait</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal form user -->
+  <div class="modal fade" id="formModal" tabindex="-1" aria-labelledby="formTitle" aria-hidden="true">
+    <div class="modal-dialog"><div class="modal-content">
+      <form id="form" novalidate autocomplete="off">
+        <div class="modal-header">
+          <h5 class="modal-title" id="formTitle">Tambah User</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label" for="fUsername">Username</label>
+            <input class="form-control" id="fUsername" maxlength="20" autocomplete="off" placeholder="mis. ayu.lestari">
+            <div class="invalid-feedback" id="errUsername"></div>
+            <div class="locked-hint mt-1 d-none" id="hintUsername"><i class="bi bi-lock me-1"></i>Username tidak dapat diubah karena tercatat di riwayat pengajuan.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="fRole">Role</label>
+            <select class="form-select" id="fRole"></select>
+            <div class="invalid-feedback">Pilih role.</div>
+            <div class="locked-hint mt-1 d-none" id="hintRole"><i class="bi bi-lock me-1"></i>Anda tidak dapat mengubah role akun sendiri.</div>
+          </div>
+          <div class="mb-3 d-none" id="wrapPegawai">
+            <label class="form-label" for="fPegawai">Pegawai terkait</label>
+            <select class="form-select" id="fPegawai"></select>
+            <div class="invalid-feedback">Pilih pegawai yang memakai akun ini.</div>
+            <div class="form-text">Hanya pegawai aktif dari data HRD yang belum memiliki akun.</div>
+          </div>
+          <div class="mb-3" id="wrapNama">
+            <label class="form-label" for="fNama">Nama</label>
+            <input class="form-control" id="fNama" maxlength="60">
+            <div class="invalid-feedback">Nama wajib diisi (minimal 3 huruf).</div>
+          </div>
+          <div>
+            <label class="form-label" for="fPassword">Password</label>
+            <input class="form-control" id="fPassword" type="password" placeholder="Tidak diperlukan pada prototype" disabled>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Simpan</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    const sesi = Layout.init({ role: 'owner', active: 'user', title: 'Data User' });
+
+    const $ = (id) => document.getElementById(id);
+    const db = Store.get();
+    const formModal = bootstrap.Modal.getOrCreateInstance($('formModal'));
+    const ROLE = Object.entries(Layout.ROLE_LABEL);
+    const pegawai = (id) => db.pegawai.find((p) => p.id === id);
+    const opsiRole = ROLE.map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    let editId = null;
+    let sorotId = null;
+
+    function render() {
+      const q = $('cari').value.trim().toLowerCase();
+      const role = $('filterRole').value;
+      const ak = $('filterAktif').value;
+      const urut = ROLE.map(([k]) => k);
+      const list = db.users
+        .filter((u) => (!role || u.role === role) && (!ak || u.aktif === (ak === 'aktif')))
+        .filter((u) => !q || u.username.includes(q) || Store.namaUser(db, u).toLowerCase().includes(q))
+        .sort((a, b) => urut.indexOf(a.role) - urut.indexOf(b.role) || a.id.localeCompare(b.id));
+      $('jumlah').textContent = `${list.length} dari ${db.users.length} user`;
+      $('tbody').innerHTML = list.length ? list.map((u) => {
+        const p = pegawai(u.pegawaiId);
+        const sendiri = u.username === sesi.username;
+        return `<tr id="row-${u.id}" class="${u.id === sorotId ? 'table-success' : ''}${u.aktif ? '' : ' text-muted'}">
+          <td class="fw-medium">${Fmt.esc(u.username)}${sendiri ? ' <span class="badge text-bg-light border">Anda</span>' : ''}</td>
+          <td>${Fmt.esc(Store.namaUser(db, u))}</td>
+          <td>${Layout.ROLE_LABEL[u.role]}</td>
+          <td>${p ? `${Fmt.esc(p.jabatan)}<div class="small text-muted">${p.nip} · ${p.status === 'tetap' ? 'Tetap' : 'Freelance'}</div>` : '<span class="text-muted">-</span>'}</td>
+          <td>${u.aktif ? '<span class="badge text-bg-success">Aktif</span>' : '<span class="badge text-bg-secondary">Nonaktif</span>'}</td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-primary" data-ubah="${u.id}"><i class="bi bi-pencil me-1"></i>Ubah</button>
+            ${sendiri ? '' : `<button class="btn btn-sm ${u.aktif ? 'btn-outline-danger' : 'btn-outline-success'}" data-aktif="${u.id}">${u.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button>`}
+          </td></tr>`;
+      }).join('') : UI.emptyRow(6);
+    }
+    ['cari', 'filterRole', 'filterAktif'].forEach((id) => $(id).addEventListener('input', render));
+
+    // ---------- Form ----------
+    /** Role Pegawai: nama diambil dari data pegawai, jadi kolom nama disembunyikan */
+    function aturRole() {
+      const peg = $('fRole').value === 'pegawai';
+      $('wrapPegawai').classList.toggle('d-none', !peg);
+      $('wrapNama').classList.toggle('d-none', peg);
+    }
+
+    function bukaForm(id) {
+      editId = id || null;
+      const u = id ? db.users.find((x) => x.id === id) : null;
+      const sendiri = !!u && u.username === sesi.username;
+      $('form').reset();
+      $('form').querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+      $('formTitle').textContent = u ? 'Ubah User' : 'Tambah User';
+      $('fUsername').value = u ? u.username : '';
+      $('fUsername').disabled = !!u;
+      $('hintUsername').classList.toggle('d-none', !u);
+      $('fRole').innerHTML = '<option value="">— Pilih role —</option>' + opsiRole;
+      $('fRole').value = u ? u.role : '';
+      $('fRole').disabled = sendiri;
+      $('hintRole').classList.toggle('d-none', !sendiri);
+      // Pegawai yang belum punya akun (+ pegawai milik akun ini sendiri)
+      const bebas = db.pegawai.filter((p) => (u && p.id === u.pegawaiId) || (p.aktif && !db.users.some((x) => x.pegawaiId === p.id)));
+      const opsi = (st) => bebas.filter((p) => p.status === st).map((p) => `<option value="${p.id}">${Fmt.esc(p.nama)} · ${Fmt.esc(p.jabatan)}</option>`).join('');
+      $('fPegawai').innerHTML = `<option value="">— Pilih pegawai —</option><optgroup label="Pegawai tetap">${opsi('tetap')}</optgroup><optgroup label="Pegawai freelance">${opsi('freelance')}</optgroup>`;
+      $('fPegawai').value = u && u.pegawaiId ? u.pegawaiId : '';
+      $('fNama').value = u ? u.nama : '';
+      aturRole();
+      formModal.show();
+    }
+    $('fRole').addEventListener('change', aturRole);
+    $('fUsername').addEventListener('input', () => { $('fUsername').value = $('fUsername').value.toLowerCase().replace(/\s/g, ''); });
+    $('btnTambah').addEventListener('click', () => bukaForm());
+
+    $('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = $('fUsername').value.trim();
+      const role = $('fRole').value;
+      const peg = role === 'pegawai';
+      const dipakai = db.users.some((u) => u.username === username && u.id !== editId);
+      $('errUsername').textContent = dipakai ? 'Username ini sudah dipakai.' : 'Username 3–20 karakter: huruf kecil, angka, titik, atau garis bawah.';
+      const cek = [
+        ['fUsername', !!editId || (/^[a-z0-9._]{3,20}$/.test(username) && !dipakai)],
+        ['fRole', !!role],
+        ['fPegawai', !peg || !!$('fPegawai').value],
+        ['fNama', peg || $('fNama').value.trim().length >= 3],
+      ];
+      cek.forEach(([id, ok]) => $(id).classList.toggle('is-invalid', !ok));
+      const salah = cek.find(([, ok]) => !ok);
+      if (salah) { $(salah[0]).focus(); return; }
+
+      const data = {
+        role,
+        pegawaiId: peg ? $('fPegawai').value : null,
+        nama: peg ? pegawai($('fPegawai').value).nama : $('fNama').value.trim().replace(/\s+/g, ' '),
+      };
+      let u;
+      if (editId) {
+        u = Object.assign(db.users.find((x) => x.id === editId), data);
+      } else {
+        u = Object.assign({ id: Store.nextId(db, 'U', { sep: '', pad: 3 }), username }, data, { aktif: true });
+        db.users.push(u);
+      }
+      Store.save(db);
+      formModal.hide();
+      sorotId = u.id;
+      ['cari', 'filterRole', 'filterAktif'].forEach((id) => { $(id).value = ''; });
+      render();
+      UI.toast(editId ? `User ${u.username} diperbarui` : `User ${u.username} ditambahkan (${Layout.ROLE_LABEL[u.role]})`);
+    });
+
+    document.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-ubah]');
+      if (b) bukaForm(b.dataset.ubah);
+      const t = e.target.closest('[data-aktif]');
+      if (!t) return;
+      const u = db.users.find((x) => x.id === t.dataset.aktif);
+      const ok = await UI.confirm(u.aktif
+        ? { title: 'Nonaktifkan user?', body: `<b>${Fmt.esc(u.username)}</b> (${Fmt.esc(Store.namaUser(db, u))}) tidak akan bisa login sampai diaktifkan kembali. Data dan riwayatnya tetap tersimpan.`, okText: 'Nonaktifkan', okClass: 'btn-danger' }
+        : { title: 'Aktifkan user?', body: `<b>${Fmt.esc(u.username)}</b> (${Fmt.esc(Store.namaUser(db, u))}) akan bisa login kembali.`, okText: 'Aktifkan' });
+      if (!ok) return;
+      u.aktif = !u.aktif;
+      Store.save(db);
+      sorotId = u.id;
+      render();
+      UI.toast(`User ${u.username} ${u.aktif ? 'diaktifkan' : 'dinonaktifkan'}`);
+    });
+
+    $('filterRole').innerHTML = '<option value="">Semua role</option>' + opsiRole;
+    render();
+  </script>
+</body>
+</html>

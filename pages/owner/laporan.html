@@ -149,6 +149,7 @@
           peg, jenis: p.jenis, status: p.status,
           rincian: p.jenis === 'tetap' ? Fmt.esc(peg.jabatan) : `${Fmt.esc(peg.jabatan)} · ${d.jumlahJob} job`,
           bruto: p.jenis === 'tetap' ? d.bruto : d.total,
+          lembur: d.lembur || 0,
           potongan: d.potonganKasbon || 0,
           diterima: d.total,
           bayar: p.pembayaran,
@@ -156,12 +157,13 @@
       }));
       const jumlah = (list, k) => list.reduce((a, r) => a + r[k], 0);
       const pot = (v) => (v ? '−' + Fmt.rupiah(v) : '-');
+      const ketLembur = (v) => (v ? `<div class="small text-muted fw-normal">termasuk lembur ${Fmt.rupiah(v)}</div>` : '');
       const barisPegawai = (r) => `
         <tr>
           <td><div class="fw-medium">${Fmt.esc(r.peg.nama)}</div><div class="small text-muted">${Fmt.esc(r.peg.nip || '')}</div></td>
           <td>${r.jenis === 'tetap' ? 'Tetap' : 'Freelance'}</td>
           <td class="small">${r.rincian}</td>
-          <td class="num">${Fmt.rupiah(r.bruto)}</td>
+          <td class="num">${Fmt.rupiah(r.bruto)}${ketLembur(r.lembur)}</td>
           <td class="num">${r.potongan ? '−' + Fmt.rupiah(r.potongan) : '-'}</td>
           <td class="num fw-semibold">${Fmt.rupiah(r.diterima)}</td>
           <td class="small">${Fmt.esc(r.peg.bank || '-')} ${Fmt.rekening(r.peg.noRekening)}</td>
@@ -169,14 +171,14 @@
         </tr>`;
       // Subtotal per jenis, agar cocok dengan bagian A & B pada kartu rekap
       const barisSubtotal = (label, list) => `<tr class="baris-subtotal fw-semibold"><td colspan="3">Subtotal ${label} (${list.length} orang)</td>
-        <td class="num">${Fmt.rupiah(jumlah(list, 'bruto'))}</td><td class="num">${pot(jumlah(list, 'potongan'))}</td>
+        <td class="num">${Fmt.rupiah(jumlah(list, 'bruto'))}${ketLembur(jumlah(list, 'lembur'))}</td><td class="num">${pot(jumlah(list, 'potongan'))}</td>
         <td class="num">${Fmt.rupiah(jumlah(list, 'diterima'))}</td><td colspan="2"></td></tr>`;
       $('tbodyPegawai').innerHTML = rows.length ? [['tetap', 'Pegawai Tetap'], ['freelance', 'Pegawai Freelance']].map(([jenis, label]) => {
         const list = rows.filter((r) => r.jenis === jenis);
         return list.length ? list.map(barisPegawai).join('') + barisSubtotal(label, list) : '';
       }).join('') : UI.emptyRow(8);
       $('tfootPegawai').innerHTML = rows.length ? `<tr class="table-light fw-semibold"><td colspan="3">Total Keseluruhan (${rows.length} orang)</td>
-        <td class="num">${Fmt.rupiah(jumlah(rows, 'bruto'))}</td><td class="num">${pot(jumlah(rows, 'potongan'))}</td>
+        <td class="num">${Fmt.rupiah(jumlah(rows, 'bruto'))}${ketLembur(jumlah(rows, 'lembur'))}</td><td class="num">${pot(jumlah(rows, 'potongan'))}</td>
         <td class="num">${Fmt.rupiah(jumlah(rows, 'diterima'))}</td><td colspan="2"></td></tr>` : '';
       $('infoPegawai').textContent = peng.length ? peng.map((p) => `${p.id} (${UI.jenisPengajuan(p.jenis)})`).join(' · ') : '';
     }
@@ -197,7 +199,9 @@
         const bruto = det.reduce((s, d) => s + (jenis === 'tetap' ? d.bruto : d.total), 0);
         const potongan = det.reduce((s, d) => s + (d.potonganKasbon || 0), 0);
         const bersih = det.reduce((s, d) => s + d.total, 0);
-        return { p, ok, orang: det.length, bruto, potongan, bersih, nilaiPengajuan: ok ? r[jenis].nilai : 0 };
+        const komponen = jenis === 'tetap' ? [['Gaji pokok', 'gajiPokok'], ['Tunjangan makan', 'tunjanganMakan'], ['Tunjangan transport', 'tunjanganTransport'], ['Lembur', 'lembur']]
+          .map(([label, k]) => [label, det.reduce((s, d) => s + (d[k] || 0), 0)]) : [];
+        return { p, ok, orang: det.length, komponen, bruto, potongan, bersih, nilaiPengajuan: ok ? r[jenis].nilai : 0 };
       };
       const t = grup('tetap');
       const f = grup('freelance');
@@ -216,6 +220,7 @@
         <table class="table table-sm rekap-table mb-0">
           <thead><tr><th>Keterangan</th><th class="num">Nominal</th></tr></thead>
           <tbody>
+            ${g.komponen.map(([label, v]) => `<tr><td class="ps-4 text-muted">${label}</td><td class="num text-muted">${Fmt.rupiah(v)}</td></tr>`).join('')}
             <tr><td>${kata} bruto</td><td class="num">${Fmt.rupiah(g.bruto)}</td></tr>
             <tr><td>Total potongan</td><td class="num">${g.potongan ? '−' + Fmt.rupiah(g.potongan) : Fmt.rupiah(0)}</td></tr>
             <tr class="fw-semibold"><td>${kata} bersih</td><td class="num">${Fmt.rupiah(g.bersih)}</td></tr>

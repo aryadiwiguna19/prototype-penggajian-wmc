@@ -137,6 +137,29 @@ body { background: var(--wmc-bg); font-size: .925rem; }
 .baris-subtotal > td { background: #f4f8f5 !important; color: var(--wmc-primary-dark); }
 .rekap-total-value { font-size: 1.75rem; font-weight: 700; color: var(--wmc-primary); margin: .2rem 0 .4rem; font-variant-numeric: tabular-nums; }
 
+/* Tabel dengan banyak kolom angka: judul kolom boleh dua baris, jarak lebih rapat */
+.tabel-rapat > :not(caption) > * > * { padding-left: .4rem; padding-right: .4rem; }
+.tabel-rapat > :not(caption) > * > :first-child { padding-left: .9rem; }
+.tabel-rapat > :not(caption) > * > :last-child { padding-right: .9rem; }
+.tabel-rapat thead th { white-space: normal; font-size: .72rem; vertical-align: bottom; }
+.tabel-rapat td.num { font-size: .86rem; }
+
+/* Absensi pegawai tetap */
+.absen-hadir { background: #dcfce7; color: #14532d; }
+.absen-izin { background: #dbeafe; color: #1e3a8a; }
+.absen-sakit { background: #fef3c7; color: #78350f; }
+.absen-alpha { background: #fee2e2; color: #991b1b; }
+.absen-kosong { background: #f1f5f2; color: #5b6b6a; }
+.absen-label { display: inline-block; padding: .1rem .4rem; border-radius: 5px; font-size: .7rem; font-weight: 500; white-space: nowrap; }
+.absen-kotak { border-radius: 10px; padding: .5rem .25rem; }
+.absen-tabel > :not(caption) > * > * { padding: .4rem 1px; text-align: center; }
+.absen-tabel th:first-child, .absen-tabel td:first-child { position: sticky; left: 0; z-index: 2; min-width: 165px; padding: .4rem .5rem .4rem 1rem; text-align: left; background: #fff; border-right: 1px solid #edf3ef; }
+.absen-tabel thead th { letter-spacing: 0; line-height: 1.2; font-size: .75rem; }
+.absen-tabel .senin { border-left: 1px solid #d5e0d9; }
+.absen-sel { width: 25px; height: 28px; padding: 0; border: 0; border-radius: 5px; font-size: .75rem; font-weight: 600; }
+.absen-sel:not(:disabled):hover, .absen-sel:focus-visible { outline: 2px solid var(--wmc-primary); }
+.absen-sel:disabled { background: transparent; color: #b4c0b9; }
+
 /* Langkah status pembayaran (beranda Pegawai) */
 .langkah li { flex: 1; position: relative; text-align: center; font-size: .78rem; color: #6b7c72; }
 .langkah li::before { content: ""; position: absolute; top: 15px; left: -50%; width: 100%; height: 2px; background: #dfe7e2; z-index: 0; }

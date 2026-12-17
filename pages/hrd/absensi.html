@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memuat…</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="../../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <!-- H-04: Data absensi pegawai tetap -->
+  <div class="app">
+    <aside id="sidebar"></aside>
+    <main class="app-main">
+      <header id="topbar"></header>
+      <div class="app-content">
+
+        <div class="card mb-3">
+          <div class="card-body d-flex flex-wrap align-items-end gap-3">
+            <div>
+              <label class="form-label small text-muted mb-1" for="fPeriode">Periode</label>
+              <select class="form-select" id="fPeriode" style="min-width:200px"></select>
+            </div>
+            <div class="small text-muted pb-1" id="infoIsi"></div>
+            <button class="btn btn-primary ms-auto" id="btnInput"><i class="bi bi-calendar-plus me-1"></i>Input per Tanggal</button>
+          </div>
+        </div>
+
+        <div class="card mb-3">
+          <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span><i class="bi bi-calendar-check me-2"></i>Absensi Pegawai Tetap <span class="text-muted fw-normal" id="judulPeriode"></span></span>
+            <span class="ms-auto d-flex flex-wrap gap-1 fw-normal" id="legenda"></span>
+          </div>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0 absen-tabel">
+              <thead id="thead"></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+          <div class="card-body py-2 small text-muted border-top">
+            <i class="bi bi-hand-index me-1"></i>Klik sel untuk mengisi atau mengubah status satu pegawai. Hari Minggu tidak ditampilkan karena bukan hari kerja. Tanggal yang akan datang belum dapat diisi.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><i class="bi bi-list-columns me-2"></i>Ringkasan per Pegawai</div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead><tr><th>Pegawai</th><th class="num">Hadir</th><th class="num">Izin</th><th class="num">Sakit</th><th class="num">Alpha</th><th class="num">Hari Tercatat</th></tr></thead>
+              <tbody id="tbodyRekap"></tbody>
+              <tfoot id="tfootRekap"></tfoot>
+            </table>
+          </div>
+          <div class="card-body py-2 small text-muted border-top">
+            <i class="bi bi-info-circle me-1"></i>Ringkasan ini tampil di halaman Gaji Pegawai Tetap milik Accounting sebagai informasi dan tidak mengubah perhitungan gaji.
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal satu pegawai, satu tanggal -->
+  <div class="modal fade" id="selModal" tabindex="-1" aria-labelledby="selTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="selTitle">Status Absensi</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3 p-2 rounded bg-light small" id="selInfo"></div>
+        <div class="row g-2" id="selPilihan"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-danger me-auto" id="selKosong"><i class="bi bi-eraser me-1"></i>Kosongkan</button>
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Modal semua pegawai, satu tanggal -->
+  <div class="modal fade" id="tglModal" tabindex="-1" aria-labelledby="tglTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+      <form id="form" novalidate>
+        <div class="modal-header">
+          <h5 class="modal-title" id="tglTitle">Input Absensi per Tanggal</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body">
+          <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+            <div>
+              <label class="form-label" for="fTanggal">Tanggal</label>
+              <select class="form-select" id="fTanggal"></select>
+            </div>
+            <button type="button" class="btn btn-outline-primary ms-auto" id="btnSemuaHadir"><i class="bi bi-check2-all me-1"></i>Semua Hadir</button>
+          </div>
+          <div id="barisInput"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Simpan</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/store.js"></script>
+  <script src="../../assets/js/utils.js"></script>
+  <script src="../../assets/js/layout.js"></script>
+  <script>
+    Layout.init({ role: 'hrd', active: 'absensi', title: 'Data Absensi' });
+
+    const $ = (id) => document.getElementById(id);
+    const db = Store.get();
+    const selModal = bootstrap.Modal.getOrCreateInstance($('selModal'));
+    const tglModal = bootstrap.Modal.getOrCreateInstance($('tglModal'));
+    const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+    const STATUS = Object.entries(UI.ABSENSI);
+    const hariKe = (t) => new Date(t + 'T00:00:00').getDay();
+    const namaHari = (t) => HARI[hariKe(t)] + ', ' + Fmt.tanggal(t);
+    const periode = () => $('fPeriode').value;
+    const catatan = (pid, t) => db.absensi.find((a) => a.pegawaiId === pid && a.tanggal === t);
+    /** Bisa diisi bila bukan tanggal yang akan datang dan pegawai sudah mulai bekerja */
+    const bisaDiisi = (p, t) => t <= Fmt.hariIni() && t >= p.tanggalMasuk;
+    let sel = null; // { pegawaiId, tanggal } yang dibuka di modal
+
+    /** Pegawai tetap aktif; yang nonaktif tetap tampil bila punya absensi pada periode ini */
+    function daftarPegawai() {
+      return db.pegawai.filter((p) => p.status === 'tetap' && (p.aktif || Store.rekapAbsensi(db, p.id, periode()).total))
+        .sort((a, b) => a.nip.localeCompare(b.nip));
+    }
+
+    function render() {
+      const hari = Store.hariKerja(periode());
+      const list = daftarPegawai();
+      $('judulPeriode').textContent = '· ' + Fmt.periode(periode());
+
+      const lewat = hari.filter((t) => t <= Fmt.hariIni());
+      const belum = lewat.filter((t) => list.some((p) => p.aktif && bisaDiisi(p, t) && !catatan(p.id, t)));
+      $('infoIsi').innerHTML = belum.length
+        ? `<i class="bi bi-exclamation-circle text-warning me-1"></i>${belum.length} dari ${hari.length} hari kerja belum lengkap`
+        : (lewat.length ? `<i class="bi bi-check-circle text-success me-1"></i>Absensi ${lewat.length} hari kerja sudah lengkap` : 'Belum ada hari kerja yang berjalan');
+      $('btnInput').disabled = !lewat.length || !list.length;
+
+      $('thead').innerHTML = `<tr><th>Pegawai</th>${hari.map((t) => `<th class="${hariKe(t) === 1 ? 'senin' : ''}">${Number(t.slice(8))}<br><span class="fw-normal">${HARI[hariKe(t)][0]}</span></th>`).join('')}</tr>`;
+      $('tbody').innerHTML = list.length ? list.map((p) => `<tr>
+        <td><div class="fw-medium small">${Fmt.esc(p.nama)}</div>${p.aktif ? '' : '<span class="badge text-bg-secondary">Nonaktif</span>'}</td>
+        ${hari.map((t) => {
+          const a = catatan(p.id, t);
+          const [label, huruf] = a ? UI.ABSENSI[a.status] : ['Belum diisi', '·'];
+          return `<td class="${hariKe(t) === 1 ? 'senin' : ''}"><button type="button" class="absen-sel absen-${a ? a.status : 'kosong'}" data-sel="${p.id}|${t}"
+            title="${namaHari(t)} · ${label}" aria-label="${Fmt.esc(p.nama)}, ${namaHari(t)}: ${label}"${a || bisaDiisi(p, t) ? '' : ' disabled'}>${huruf}</button></td>`;
+        }).join('')}</tr>`).join('') : UI.emptyRow(hari.length + 1);
+
+      const rekap = list.map((p) => ({ p, r: Store.rekapAbsensi(db, p.id, periode()) }));
+      $('tbodyRekap').innerHTML = rekap.length ? rekap.map(({ p, r }) => `<tr>
+        <td><div class="fw-medium">${Fmt.esc(p.nama)}</div><div class="small text-muted">${p.nip} · ${Fmt.esc(p.jabatan)}</div></td>
+        <td class="num">${r.hadir}</td><td class="num">${r.izin}</td><td class="num">${r.sakit}</td>
+        <td class="num ${r.alpha ? 'text-danger fw-semibold' : ''}">${r.alpha}</td><td class="num">${r.total}</td></tr>`).join('') : UI.emptyRow(6);
+      $('tfootRekap').innerHTML = rekap.length ? `<tr class="table-light fw-semibold"><td>Total (${rekap.length} pegawai)</td>
+        ${['hadir', 'izin', 'sakit', 'alpha', 'total'].map((k) => `<td class="num">${rekap.reduce((s, x) => s + x.r[k], 0)}</td>`).join('')}</tr>` : '';
+    }
+
+    // ---------- Ubah satu sel ----------
+    $('tbody').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-sel]');
+      if (!b) return;
+      const [pegawaiId, tanggal] = b.dataset.sel.split('|');
+      sel = { pegawaiId, tanggal };
+      const p = db.pegawai.find((x) => x.id === pegawaiId);
+      const a = catatan(pegawaiId, tanggal);
+      $('selInfo').innerHTML = `<div class="fw-semibold">${Fmt.esc(p.nama)}</div><div class="text-muted">${namaHari(tanggal)} · ${a ? 'saat ini ' + UI.ABSENSI[a.status][0] : 'belum diisi'}</div>`;
+      $('selPilihan').innerHTML = STATUS.map(([k, [label]]) => `<div class="col-6">
+        <button type="button" class="btn w-100 absen-${k} ${a && a.status === k ? 'border border-2 border-dark' : ''}" data-status="${k}">${label}</button></div>`).join('');
+      $('selKosong').classList.toggle('d-none', !a);
+      selModal.show();
+    });
+    function simpanSel(status) {
+      Store.setAbsensi(db, sel.pegawaiId, sel.tanggal, status);
+      Store.save(db);
+      selModal.hide();
+      render();
+      const p = db.pegawai.find((x) => x.id === sel.pegawaiId);
+      UI.toast(`${p.nama} · ${Fmt.tanggal(sel.tanggal)}: ${status ? UI.ABSENSI[status][0] : 'dikosongkan'}`);
+    }
+    $('selPilihan').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-status]');
+      if (b) simpanSel(b.dataset.status);
+    });
+    $('selKosong').addEventListener('click', () => simpanSel(''));
+
+    // ---------- Input semua pegawai untuk satu tanggal ----------
+    const pegawaiInput = (t) => daftarPegawai().filter((p) => p.aktif && bisaDiisi(p, t));
+
+    function bukaInput(tanggal) {
+      const hari = Store.hariKerja(periode()).filter((t) => t <= Fmt.hariIni());
+      if (!hari.length) return;
+      const belum = (t) => pegawaiInput(t).some((p) => !catatan(p.id, t));
+      $('fTanggal').innerHTML = hari.map((t) => `<option value="${t}">${namaHari(t)}${belum(t) ? ' · belum lengkap' : ''}</option>`).join('');
+      // Tanggal awal: yang diminta, lalu yang pertama belum lengkap, lalu hari kerja terakhir
+      $('fTanggal').value = hari.includes(tanggal) ? tanggal : (hari.find(belum) || hari[hari.length - 1]);
+      renderInput();
+      tglModal.show();
+    }
+    function renderInput() {
+      const t = $('fTanggal').value;
+      const list = pegawaiInput(t);
+      $('barisInput').innerHTML = list.length ? list.map((p) => {
+        const a = catatan(p.id, t);
+        return `<div class="d-flex flex-wrap align-items-center gap-2 py-2 border-top" data-baris="${p.id}">
+          <div class="flex-grow-1"><div class="fw-medium">${Fmt.esc(p.nama)}</div><div class="small text-muted">${Fmt.esc(p.jabatan)}</div></div>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Status ${Fmt.esc(p.nama)}">
+            ${STATUS.map(([k, [label]]) => `<input type="radio" class="btn-check" name="st-${p.id}" id="st-${p.id}-${k}" value="${k}"${a && a.status === k ? ' checked' : ''}>
+              <label class="btn btn-outline-primary" for="st-${p.id}-${k}">${label}</label>`).join('')}
+          </div>
+          <div class="w-100 small text-danger d-none" data-err>Pilih status absensi.</div></div>`;
+      }).join('') : '<div class="text-center text-muted py-3"><i class="bi bi-inbox me-1"></i>Belum ada data</div>';
+    }
+    $('btnInput').addEventListener('click', () => bukaInput());
+    $('fTanggal').addEventListener('change', renderInput);
+    $('btnSemuaHadir').addEventListener('click', () => {
+      document.querySelectorAll('#barisInput input[value="hadir"]').forEach((r) => { r.checked = true; });
+      document.querySelectorAll('#barisInput [data-err]').forEach((x) => x.classList.add('d-none'));
+    });
+    $('barisInput').addEventListener('change', (e) => e.target.closest('[data-baris]').querySelector('[data-err]').classList.add('d-none'));
+
+    $('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const t = $('fTanggal').value;
+      const isi = Array.from(document.querySelectorAll('#barisInput [data-baris]')).map((b) => {
+        const r = b.querySelector('input:checked');
+        b.querySelector('[data-err]').classList.toggle('d-none', !!r);
+        return { pegawaiId: b.dataset.baris, status: r && r.value };
+      });
+      if (!isi.length || isi.some((x) => !x.status)) return;
+      isi.forEach((x) => Store.setAbsensi(db, x.pegawaiId, t, x.status));
+      Store.save(db);
+      tglModal.hide();
+      render();
+      UI.toast(`Absensi ${Fmt.tanggal(t)} disimpan untuk ${isi.length} pegawai`);
+    });
+
+    // ---------- Awal: ?tanggal=YYYY-MM-DD membuka input tanggal itu ----------
+    $('legenda').innerHTML = STATUS.map(([k, [label, huruf]]) => `<span class="absen-label absen-${k}">${huruf} = ${label}</span>`).join('');
+    const daftar = Fmt.daftarPeriode(db.periodeAktif, 6);
+    $('fPeriode').innerHTML = daftar.map((p) => `<option value="${p}">${Fmt.periode(p)}</option>`).join('');
+    const qt = new URLSearchParams(location.search).get('tanggal');
+    $('fPeriode').value = qt && daftar.includes(qt.slice(0, 7)) ? qt.slice(0, 7) : db.periodeAktif;
+    $('fPeriode').addEventListener('change', render);
+    render();
+    if (qt) bukaInput(qt);
+  </script>
+</body>
+</html>

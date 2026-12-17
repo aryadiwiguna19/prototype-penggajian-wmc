@@ -14,6 +14,7 @@
       ['dashboard', 'Dashboard', 'speedometer2'],
       ['persetujuan', 'Persetujuan Pembayaran', 'patch-check', 'Penggajian'],
       ['tarif', 'Jenis Pekerjaan & Tarif', 'tags', 'Data Master'],
+      ['user', 'Data User', 'person-gear'],
       ['jurnal', 'Jurnal Umum', 'journal-text', 'Laporan'],
       ['laporan', 'Laporan Penggajian', 'file-earmark-bar-graph'],
     ],
@@ -21,6 +22,7 @@
       ['dashboard', 'Dashboard', 'speedometer2'],
       ['pegawai', 'Data Pegawai', 'people', 'Data Master'],
       ['komponen-gaji', 'Komponen Gaji Tetap', 'cash-stack'],
+      ['absensi', 'Data Absensi', 'calendar-check'],
     ],
     accounting: [
       ['dashboard', 'Dashboard', 'speedometer2'],
@@ -52,11 +54,16 @@
     },
 
     init(opt) {
-      const s = Layout.session();
-      if (!s) { location.href = '../../index.html'; return; }
+      const sesi = Layout.session();
+      if (!sesi) { location.href = '../../index.html'; return; }
+      // Sesi mengikuti data user terbaru: akun yang dinonaktifkan/hilang harus login ulang
+      const db = Store.get();
+      const akun = db.users.find((u) => u.username === sesi.username);
+      if (!akun || !akun.aktif) { Layout.logout(); return; }
+      const s = Object.assign({}, akun, { nama: Store.namaUser(db, akun) });
+      Layout.login(s);
       if (s.role !== opt.role) { location.href = `../${s.role}/dashboard.html`; return; }
 
-      const db = Store.get();
       document.title = `${opt.title} · SI Penggajian WMC`;
 
       // Sidebar

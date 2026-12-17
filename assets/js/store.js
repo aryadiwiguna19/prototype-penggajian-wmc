@@ -98,16 +98,55 @@
       });
       return Object.values(map).sort((a, b) => a.pegawaiId.localeCompare(b.pegawaiId));
     },
-    /** Hitung detail gaji tetap dari komponen gaji pegawai tetap aktif. potongan = {pegawaiId: nominal} */
-    hitungDetailTetap(db, potongan) {
+    // ---------- Absensi pegawai tetap ----------
+    /** Daftar tanggal kerja (Senin–Sabtu) satu periode: ['2026-11-02', ...] */
+    hariKerja(periode) {
+      const [y, m] = periode.split('-').map(Number);
+      const out = [];
+      for (let h = 1; h <= new Date(y, m, 0).getDate(); h++) {
+        if (new Date(y, m - 1, h).getDay() !== 0) out.push(periode + '-' + String(h).padStart(2, '0'));
+      }
+      return out;
+    },
+    /** Jumlah per status satu pegawai satu periode → { hadir, izin, sakit, alpha, total } */
+    rekapAbsensi(db, pegawaiId, periode) {
+      const r = { hadir: 0, izin: 0, sakit: 0, alpha: 0, total: 0 };
+      db.absensi.forEach((a) => {
+        if (a.pegawaiId === pegawaiId && a.tanggal.startsWith(periode)) { r[a.status] += 1; r.total += 1; }
+      });
+      return r;
+    },
+    /** Isi/ubah absensi (satu status per pegawai per tanggal). status kosong = hapus. Tidak menyimpan. */
+    setAbsensi(db, pegawaiId, tanggal, status) {
+      const i = db.absensi.findIndex((a) => a.pegawaiId === pegawaiId && a.tanggal === tanggal);
+      if (!status) { if (i >= 0) db.absensi.splice(i, 1); return; }
+      if (i >= 0) db.absensi[i].status = status;
+      else db.absensi.push({ id: Store.nextId(db, 'ABS'), pegawaiId, tanggal, status });
+    },
+
+    // ---------- User ----------
+    /** Nama tampilan user; role pegawai mengikuti nama di data pegawai HRD */
+    namaUser(db, u) {
+      const p = u.pegawaiId && db.pegawai.find((x) => x.id === u.pegawaiId);
+      return p ? p.nama : u.nama;
+    },
+
+    /** Jumlah komponen gaji bulanan (gaji pokok + tunjangan makan + tunjangan transport), tanpa lembur */
+    totalKomponen(k) { return k.gajiPokok + k.tunjanganMakan + k.tunjanganTransport; },
+    /**
+     * Hitung detail gaji tetap dari komponen gaji pegawai tetap aktif.
+     * potongan & lembur = {pegawaiId: nominal}. Bruto = komponen + lembur; total = bruto − potongan kasbon.
+     */
+    hitungDetailTetap(db, potongan, lembur) {
       return db.pegawai.filter((p) => p.status === 'tetap' && p.aktif).map((p) => {
         const k = db.komponenGaji.find((x) => x.pegawaiId === p.id);
         if (!k) return null;
         const pot = (potongan && potongan[p.id]) || 0;
-        const bruto = k.gajiPokok + k.tunjanganJabatan + k.tunjanganMakanTransport;
+        const lbr = (lembur && lembur[p.id]) || 0;
+        const bruto = Store.totalKomponen(k) + lbr;
         return {
-          pegawaiId: p.id, gajiPokok: k.gajiPokok, tunjanganJabatan: k.tunjanganJabatan,
-          tunjanganMakanTransport: k.tunjanganMakanTransport, potonganKasbon: pot, bruto, total: bruto - pot,
+          pegawaiId: p.id, gajiPokok: k.gajiPokok, tunjanganMakan: k.tunjanganMakan,
+          tunjanganTransport: k.tunjanganTransport, lembur: lbr, potonganKasbon: pot, bruto, total: bruto - pot,
         };
       }).filter(Boolean);
     },

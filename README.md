@@ -17,7 +17,7 @@ Prototype antarmuka website (HTML, CSS, JS, Bootstrap 5) dengan data dummy.
 | Pegawai tetap | `pegawai` |
 | Pegawai freelance | `freelance` |
 
-Tanpa password (login simulasi). Klik **Reset Data Demo** di halaman login untuk mengembalikan data awal.
+Tanpa password (login simulasi). Owner dapat menambah akun lain di menu **Data User**. Klik **Reset Data Demo** di halaman login untuk mengembalikan data awal.
 
 ## Melanjutkan dengan Claude Code
 Buka terminal di folder ini, jalankan `claude`, lalu ketik misalnya:
@@ -28,7 +28,8 @@ Lanjutkan tahap demi tahap sesuai PRD bagian 11.
 
 ## Status
 - ✅ Fondasi: login, layout, data dummy, store, halaman acuan **Pencatatan Job Freelance**
-- ✅ Accounting (7 halaman), Owner (5), HRD (3), Pegawai (2) + cetak slip
-- ✅ Uji alur menyeluruh skenario 1–8 (PRD bagian 10)
+- ✅ Accounting (7 halaman), Owner (6), HRD (4), Pegawai (2) + cetak slip — total 20 halaman dengan login
+- ✅ Uji alur menyeluruh (skenario PRD bagian 10)
 - ✅ Responsif HP dan tampilan cetak (jurnal, laporan, slip)
-- ⏳ Halaman lain: lihat checklist di `docs/PRD.md`
+- ✅ Penyesuaian DFD/ERD revisi: komponen gaji baru, lembur, Data Absensi (HRD), Data User (Owner)
+- Rincian tahapan: checklist di `docs/PRD.md` bagian 11

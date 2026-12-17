@@ -33,11 +33,11 @@
         <p class="text-muted mb-4">Pilih level pengguna atau masukkan username.</p>
 
         <div class="row g-2 mb-2" id="roleCards" aria-label="Level pengguna"></div>
-        <!-- Pilihan jenis pegawai, muncul setelah memilih level Pegawai -->
-        <div class="card border-primary-subtle bg-primary-subtle mb-4 d-none" id="pilihPegawai">
+        <!-- Pilihan akun, muncul setelah memilih level Pegawai (atau level dengan lebih dari satu akun) -->
+        <div class="card border-primary-subtle bg-primary-subtle mb-4 d-none" id="pilihAkun">
           <div class="card-body py-2 px-3">
-            <div class="small fw-semibold mb-2"><i class="bi bi-arrow-return-right me-1"></i>Masuk sebagai pegawai:</div>
-            <div class="row g-2" id="pegawaiCards"></div>
+            <div class="small fw-semibold mb-2"><i class="bi bi-arrow-return-right me-1"></i><span id="judulAkun"></span></div>
+            <div style="max-height:230px;overflow:hidden auto;padding:3px;margin:-3px"><div class="row g-2" id="akunCards"></div></div>
           </div>
         </div>
         <div class="mb-4" id="jarakBawah"></div>
@@ -46,7 +46,7 @@
           <div class="mb-3">
             <label class="form-label" for="username">Username</label>
             <input class="form-control" id="username" autocomplete="username" placeholder="mis. accounting">
-            <div class="invalid-feedback">Username tidak ditemukan. Gunakan salah satu akun demo di atas.</div>
+            <div class="invalid-feedback" id="errUsername">Username tidak ditemukan. Gunakan salah satu akun demo di atas.</div>
           </div>
           <div class="mb-3">
             <label class="form-label" for="password">Password</label>
@@ -69,7 +69,8 @@
   <script src="assets/js/layout.js"></script>
   <script>
     const ICON = { owner: 'person-workspace', hrd: 'people', accounting: 'calculator', pegawai: 'person' };
-    const db = Store.get();
+    const $ = (id) => document.getElementById(id);
+    let db = Store.get();
 
     function masuk(user) {
       Layout.login(user);
@@ -89,49 +90,72 @@
             <i class="bi bi-${icon} fs-5 text-primary"></i>
             <div class="lh-sm flex-grow-1"><div class="fw-semibold small">${judul}</div><div class="text-muted" style="font-size:.75rem">${sub}</div></div>
           </div></div></div>`;
+    const akunAktif = (role) => db.users.filter((u) => u.role === role && u.aktif);
 
-    document.getElementById('roleCards').innerHTML = LEVEL.map((l) => l.role === 'pegawai'
-      ? kartu('data-level="pegawai"', ICON.pegawai, Layout.ROLE_LABEL.pegawai, l.ket + ' <i class="bi bi-chevron-down"></i>', 'aria-expanded="false" aria-controls="pilihPegawai"')
-      : kartu(`data-user="${db.users.find((u) => u.role === l.role).username}"`, ICON[l.role], Layout.ROLE_LABEL[l.role], l.ket)).join('');
-
-    // Sub-pilihan: akun pegawai tetap & freelance
-    document.getElementById('pegawaiCards').innerHTML = db.users.filter((u) => u.role === 'pegawai').map((u) => {
-      const p = Store.pegawai(u.pegawaiId);
-      const tetap = p.status === 'tetap';
-      return kartu(`data-user="${u.username}"`, tetap ? 'person-badge' : 'person-walking', tetap ? 'Pegawai Tetap' : 'Pegawai Freelance', `${Fmt.esc(p.nama.split(' ').slice(0, 3).join(' '))} · ${u.username}`);
-    }).join('');
-
-    function togglePegawai(buka) {
-      const panel = document.getElementById('pilihPegawai');
-      const btn = document.querySelector('[data-level="pegawai"]');
-      const terbuka = buka !== undefined ? buka : panel.classList.contains('d-none');
-      panel.classList.toggle('d-none', !terbuka);
-      document.getElementById('jarakBawah').classList.toggle('d-none', terbuka);
-      btn.setAttribute('aria-expanded', terbuka);
-      btn.classList.toggle('border-primary', terbuka);
-      btn.querySelector('.bi-chevron-down, .bi-chevron-up').className = 'bi bi-chevron-' + (terbuka ? 'up' : 'down');
-      if (terbuka) document.querySelector('#pegawaiCards .role-card').focus();
+    // Level dengan satu akun langsung masuk; Pegawai atau level dengan beberapa akun membuka pilihan akun
+    function renderLevel() {
+      $('roleCards').innerHTML = LEVEL.map((l) => {
+        const akun = akunAktif(l.role);
+        return l.role !== 'pegawai' && akun.length === 1
+          ? kartu(`data-user="${akun[0].username}"`, ICON[l.role], Layout.ROLE_LABEL[l.role], l.ket)
+          : kartu(`data-level="${l.role}"`, ICON[l.role], Layout.ROLE_LABEL[l.role], l.ket + ' <i class="bi bi-chevron-down"></i>', 'aria-expanded="false" aria-controls="pilihAkun"');
+      }).join('');
+      bukaLevel(null);
     }
 
-    document.querySelectorAll('.role-card').forEach((c) => {
-      const go = () => (c.dataset.level === 'pegawai' ? togglePegawai() : masuk(db.users.find((u) => u.username === c.dataset.user)));
-      c.addEventListener('click', go);
-      c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    let levelTerbuka = null;
+    function bukaLevel(role) {
+      levelTerbuka = role;
+      $('pilihAkun').classList.toggle('d-none', !role);
+      $('jarakBawah').classList.toggle('d-none', !!role);
+      document.querySelectorAll('[data-level]').forEach((el) => {
+        const buka = el.dataset.level === role;
+        el.setAttribute('aria-expanded', buka);
+        el.classList.toggle('border-primary', buka);
+        el.querySelector('.bi-chevron-down, .bi-chevron-up').className = 'bi bi-chevron-' + (buka ? 'up' : 'down');
+      });
+      if (!role) return;
+      $('judulAkun').textContent = `Masuk sebagai ${role === 'pegawai' ? 'pegawai' : Layout.ROLE_LABEL[role]}:`;
+      $('akunCards').innerHTML = akunAktif(role).map((u) => {
+        const p = u.pegawaiId && db.pegawai.find((x) => x.id === u.pegawaiId);
+        const nama = Fmt.esc(Store.namaUser(db, u).split(' ').slice(0, 3).join(' '));
+        return p
+          ? kartu(`data-user="${u.username}"`, p.status === 'tetap' ? 'person-badge' : 'person-walking', p.status === 'tetap' ? 'Pegawai Tetap' : 'Pegawai Freelance', `${nama} · ${u.username}`)
+          : kartu(`data-user="${u.username}"`, ICON[role], nama, u.username);
+      }).join('') || '<div class="col-12 small text-muted">Belum ada data · tidak ada akun aktif.</div>';
+      const pertama = document.querySelector('#akunCards .role-card');
+      if (pertama) pertama.focus();
+    }
+
+    function pilih(c) {
+      if (c.dataset.level) bukaLevel(levelTerbuka === c.dataset.level ? null : c.dataset.level);
+      else masuk(db.users.find((u) => u.username === c.dataset.user));
+    }
+    document.addEventListener('click', (e) => { const c = e.target.closest('.role-card'); if (c) pilih(c); });
+    document.addEventListener('keydown', (e) => {
+      const c = e.target.closest('.role-card');
+      if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pilih(c); }
     });
 
     document.getElementById('loginForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const input = document.getElementById('username');
       const user = db.users.find((u) => u.username === input.value.trim().toLowerCase());
-      if (!user) { input.classList.add('is-invalid'); return; }
+      if (!user || !user.aktif) {
+        $('errUsername').textContent = user ? 'Akun ini sudah dinonaktifkan. Hubungi Owner.' : 'Username tidak ditemukan. Gunakan salah satu akun demo di atas.';
+        input.classList.add('is-invalid');
+        return;
+      }
       masuk(user);
     });
     document.getElementById('username').addEventListener('input', (e) => e.target.classList.remove('is-invalid'));
 
     document.getElementById('btnReset').addEventListener('click', async () => {
-      const ok = await UI.confirm({ title: 'Reset data demo?', body: 'Semua perubahan (job, pengajuan, pembayaran, jurnal) akan dikembalikan ke data awal.', okText: 'Reset', okClass: 'btn-danger' });
-      if (ok) { Store.reset(); UI.toast('Data demo dikembalikan ke kondisi awal'); }
+      const ok = await UI.confirm({ title: 'Reset data demo?', body: 'Semua perubahan (pegawai, absensi, user, job, pengajuan, pembayaran, jurnal) akan dikembalikan ke data awal.', okText: 'Reset', okClass: 'btn-danger' });
+      if (ok) { db = Store.reset(); renderLevel(); UI.toast('Data demo dikembalikan ke kondisi awal'); }
     });
+
+    renderLevel();
   </script>
 </body>
 </html>
