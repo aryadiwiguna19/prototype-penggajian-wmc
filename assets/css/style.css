@@ -129,6 +129,14 @@ body { background: var(--wmc-bg); font-size: .925rem; }
 .slip-total { margin-top: .75rem; padding: .75rem 1rem; border-radius: 10px; background: #ecfdf1; border: 1px solid #c6efd3; }
 #printArea { display: none; }
 
+/* Rekap penggajian satu periode (laporan Owner) */
+.rekap-box { height: 100%; padding: .85rem 1rem; border-radius: 10px; background: #ecfdf1; border: 1px solid #c6efd3; }
+.rekap-box .stat-label { color: #6b7c7b; font-size: .8rem; }
+.rekap-box .stat-value { font-size: 1.4rem; font-weight: 700; line-height: 1.2; margin: .35rem 0; }
+.rekap-table thead th { background: transparent; }
+.baris-subtotal > td { background: #f4f8f5 !important; color: var(--wmc-primary-dark); }
+.rekap-total-value { font-size: 1.75rem; font-weight: 700; color: var(--wmc-primary); margin: .2rem 0 .4rem; font-variant-numeric: tabular-nums; }
+
 /* Langkah status pembayaran (beranda Pegawai) */
 .langkah li { flex: 1; position: relative; text-align: center; font-size: .78rem; color: #6b7c72; }
 .langkah li::before { content: ""; position: absolute; top: 15px; left: -50%; width: 100%; height: 2px; background: #dfe7e2; z-index: 0; }
@@ -175,5 +183,5 @@ body { background: var(--wmc-bg); font-size: .925rem; }
   /* Mode cetak slip: hanya #printArea yang dicetak */
   body.cetak-slip > *:not(#printArea) { display: none !important; }
   body.cetak-slip #printArea { display: block !important; }
-  .slip-total, .slip-sub td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slip-total, .slip-sub td, .rekap-box, .baris-subtotal > td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

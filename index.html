@@ -78,10 +78,10 @@
 
     // 4 level pengguna sesuai proposal: Owner, HRD, Accounting, Pegawai
     const LEVEL = [
-      { role: 'owner', ket: 'Tarif & persetujuan' },
+      { role: 'owner', ket: 'Pengelolaan & persetujuan' },
       { role: 'hrd', ket: 'Data pegawai' },
-      { role: 'accounting', ket: 'Hitung, bayar, jurnal' },
-      { role: 'pegawai', ket: 'Riwayat & slip' },
+      { role: 'accounting', ket: 'Penggajian dan Jurnal' },
+      { role: 'pegawai', ket: 'Informasi Penggajian' },
     ];
     const kartu = (attr, icon, judul, sub, extra) => `<div class="col-6">
         <div class="card role-card h-100" tabindex="0" role="button" ${attr} ${extra || ''}>

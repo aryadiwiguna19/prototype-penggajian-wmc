@@ -54,6 +54,16 @@
                 </table>
               </div>
             </div>
+
+            <!-- Rekap satu periode: tetap, freelance, total keseluruhan -->
+            <div class="card mt-3 rekap-card">
+              <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                <span><i class="bi bi-clipboard-data me-2"></i>Rekap Penggajian <span class="d-none d-print-inline" id="rekapJudulCetak"></span></span>
+                <label class="small text-muted ms-auto no-print" for="fRekap">Periode</label>
+                <select class="form-select form-select-sm no-print" id="fRekap" style="width:auto"></select>
+              </div>
+              <div class="card-body" id="rekapBody"></div>
+            </div>
           </div>
 
           <!-- Per pegawai -->
@@ -144,7 +154,9 @@
           bayar: p.pembayaran,
         });
       }));
-      $('tbodyPegawai').innerHTML = rows.length ? rows.map((r) => `
+      const jumlah = (list, k) => list.reduce((a, r) => a + r[k], 0);
+      const pot = (v) => (v ? '−' + Fmt.rupiah(v) : '-');
+      const barisPegawai = (r) => `
         <tr>
           <td><div class="fw-medium">${Fmt.esc(r.peg.nama)}</div><div class="small text-muted">${Fmt.esc(r.peg.nip || '')}</div></td>
           <td>${r.jenis === 'tetap' ? 'Tetap' : 'Freelance'}</td>
@@ -154,12 +166,90 @@
           <td class="num fw-semibold">${Fmt.rupiah(r.diterima)}</td>
           <td class="small">${Fmt.esc(r.peg.bank || '-')} ${Fmt.rekening(r.peg.noRekening)}</td>
           <td class="small">${r.bayar ? `${Fmt.tanggal(r.bayar.tanggal)}<div class="text-muted">${Fmt.esc(r.bayar.noBukti)}</div>` : UI.statusBadge(r.status)}</td>
-        </tr>`).join('') : UI.emptyRow(8);
-      const s = (k) => rows.reduce((a, r) => a + r[k], 0);
-      $('tfootPegawai').innerHTML = rows.length ? `<tr class="table-light fw-semibold"><td colspan="3">Total ${rows.length} pegawai</td>
-        <td class="num">${Fmt.rupiah(s('bruto'))}</td><td class="num">${s('potongan') ? '−' + Fmt.rupiah(s('potongan')) : '-'}</td>
-        <td class="num">${Fmt.rupiah(s('diterima'))}</td><td colspan="2"></td></tr>` : '';
+        </tr>`;
+      // Subtotal per jenis, agar cocok dengan bagian A & B pada kartu rekap
+      const barisSubtotal = (label, list) => `<tr class="baris-subtotal fw-semibold"><td colspan="3">Subtotal ${label} (${list.length} orang)</td>
+        <td class="num">${Fmt.rupiah(jumlah(list, 'bruto'))}</td><td class="num">${pot(jumlah(list, 'potongan'))}</td>
+        <td class="num">${Fmt.rupiah(jumlah(list, 'diterima'))}</td><td colspan="2"></td></tr>`;
+      $('tbodyPegawai').innerHTML = rows.length ? [['tetap', 'Pegawai Tetap'], ['freelance', 'Pegawai Freelance']].map(([jenis, label]) => {
+        const list = rows.filter((r) => r.jenis === jenis);
+        return list.length ? list.map(barisPegawai).join('') + barisSubtotal(label, list) : '';
+      }).join('') : UI.emptyRow(8);
+      $('tfootPegawai').innerHTML = rows.length ? `<tr class="table-light fw-semibold"><td colspan="3">Total Keseluruhan (${rows.length} orang)</td>
+        <td class="num">${Fmt.rupiah(jumlah(rows, 'bruto'))}</td><td class="num">${pot(jumlah(rows, 'potongan'))}</td>
+        <td class="num">${Fmt.rupiah(jumlah(rows, 'diterima'))}</td><td colspan="2"></td></tr>` : '';
       $('infoPegawai').textContent = peng.length ? peng.map((p) => `${p.id} (${UI.jenisPengajuan(p.jenis)})`).join(' · ') : '';
+    }
+
+    // ---------- Rekap satu periode (di bawah tabel per periode) ----------
+    $('fRekap').innerHTML = periodeRinci.map((p) => `<option value="${p}">${Fmt.periode(p)}</option>`).join('');
+    if (periodeRinci.includes(db.periodeAktif)) $('fRekap').value = db.periodeAktif;
+
+    function renderRekap() {
+      const per = $('fRekap').value;
+      if (!per) { $('rekapBody').innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-inbox me-1"></i>Belum ada data</div>'; return; }
+      $('rekapJudulCetak').textContent = '· Periode ' + Fmt.periode(per);
+      const r = Store.ringkasanPeriode(db, per);
+      const grup = (jenis) => {
+        const p = Store.pengajuanPeriode(db, jenis, per);
+        const ok = p && lolos(p.status);
+        const det = ok ? p.detail : [];
+        const bruto = det.reduce((s, d) => s + (jenis === 'tetap' ? d.bruto : d.total), 0);
+        const potongan = det.reduce((s, d) => s + (d.potonganKasbon || 0), 0);
+        const bersih = det.reduce((s, d) => s + d.total, 0);
+        return { p, ok, orang: det.length, bruto, potongan, bersih, nilaiPengajuan: ok ? r[jenis].nilai : 0 };
+      };
+      const t = grup('tetap');
+      const f = grup('freelance');
+      const tot = { bruto: t.bruto + f.bruto, potongan: t.potongan + f.potongan, bersih: t.bersih + f.bersih };
+      // Kontrol: bruto − potongan = bersih, dan bersih = total pengajuan yang tercatat
+      const seimbang = [t, f, tot].every((g) => g.bruto - g.potongan === g.bersih)
+        && tot.bersih === t.nilaiPengajuan + f.nilaiPengajuan;
+
+      const statusInfo = (g) => (!g.p ? `<span class="badge text-bg-light border">Belum ada pengajuan</span>`
+        : !g.ok ? `${UI.statusBadge(g.p.status)} <span class="small text-muted">tidak dihitung</span>`
+        : `${UI.statusBadge(g.p.status)} <span class="small text-muted">${g.p.id}</span>`);
+      const tabel = (judul, g, kata, extra) => `
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-4 mb-2">
+          <h6 class="fw-semibold mb-0">${judul}</h6><span class="ms-auto">${extra}</span>
+        </div>
+        <table class="table table-sm rekap-table mb-0">
+          <thead><tr><th>Keterangan</th><th class="num">Nominal</th></tr></thead>
+          <tbody>
+            <tr><td>${kata} bruto</td><td class="num">${Fmt.rupiah(g.bruto)}</td></tr>
+            <tr><td>Total potongan</td><td class="num">${g.potongan ? '−' + Fmt.rupiah(g.potongan) : Fmt.rupiah(0)}</td></tr>
+            <tr class="fw-semibold"><td>${kata} bersih</td><td class="num">${Fmt.rupiah(g.bersih)}</td></tr>
+          </tbody>
+        </table>`;
+
+      $('rekapBody').innerHTML = `
+        <div class="text-center mb-3">
+          <div class="fw-bold">${Fmt.esc(db.perusahaan.nama).toUpperCase()}</div>
+          <div class="fw-semibold small">REKAP PENGGAJIAN PER PERIODE</div>
+          <div class="small text-muted">Periode ${Fmt.periode(per)}${hanyaDibayar() ? ' · hanya yang sudah dibayar' : ''}</div>
+        </div>
+        <div class="row g-2">
+          <div class="col-sm-6"><div class="rekap-box"><div class="stat-label">Jumlah Pegawai Tetap</div><div class="stat-value text-primary">${t.orang}</div><div class="small text-muted">Orang</div></div></div>
+          <div class="col-sm-6"><div class="rekap-box"><div class="stat-label">Jumlah Pegawai Freelance</div><div class="stat-value text-primary">${f.orang}</div><div class="small text-muted">Orang</div></div></div>
+        </div>
+        ${tabel('A. Rekap Pegawai Tetap', t, 'Gaji', statusInfo(t))}
+        ${tabel('B. Rekap Pegawai Freelance', f, 'Upah', statusInfo(f))}
+        <h6 class="fw-semibold mt-4 mb-2">C. Total Keseluruhan</h6>
+        <table class="table table-sm rekap-table mb-0">
+          <thead><tr><th>Keterangan</th><th class="num">Nominal</th></tr></thead>
+          <tbody>
+            <tr><td>Total bruto</td><td class="num">${Fmt.rupiah(tot.bruto)}</td></tr>
+            <tr><td>Total potongan</td><td class="num">${tot.potongan ? '−' + Fmt.rupiah(tot.potongan) : Fmt.rupiah(0)}</td></tr>
+            <tr class="fw-semibold"><td>Total bersih dibayarkan</td><td class="num">${Fmt.rupiah(tot.bersih)}</td></tr>
+          </tbody>
+        </table>
+        <div class="rekap-box rekap-total mt-3">
+          <div class="stat-label text-uppercase">Total Penggajian Bersih</div>
+          <div class="rekap-total-value">${Fmt.rupiah(tot.bersih)}</div>
+          ${seimbang
+            ? '<span class="badge rounded-pill bg-success-subtle text-success-emphasis"><i class="bi bi-check2-circle me-1"></i>Perhitungan seimbang</span>'
+            : '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis"><i class="bi bi-exclamation-triangle me-1"></i>Perhitungan tidak seimbang, periksa rincian</span>'}
+        </div>`;
     }
 
     function renderKop() {
@@ -171,9 +261,10 @@
         + (hanyaDibayar() ? ' · hanya yang sudah dibayar' : '');
       $('kopCetak').textContent = `Dicetak ${Fmt.tanggal(Fmt.hariIni())} oleh ${sesi.nama} (Owner)`;
     }
-    function renderSemua() { renderPeriode(); renderPegawai(); renderKop(); }
+    function renderSemua() { renderPeriode(); renderRekap(); renderPegawai(); renderKop(); }
 
     $('hanyaDibayar').addEventListener('change', renderSemua);
+    $('fRekap').addEventListener('change', renderRekap);
     $('fPeriode').addEventListener('change', () => { renderPegawai(); renderKop(); });
     document.querySelectorAll('[data-bs-toggle="tab"]').forEach((b) => b.addEventListener('shown.bs.tab', renderKop));
     $('btnCetak').addEventListener('click', () => { renderKop(); window.print(); });
