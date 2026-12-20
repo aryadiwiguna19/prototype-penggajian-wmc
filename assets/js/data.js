@@ -16,22 +16,22 @@
 
   const pegawai = [
     // Pegawai tetap
-    { id: 'P001', nip: 'WMC-T-001', nama: 'Ni Made Ayu Lestari', status: 'tetap', jabatan: 'Staf Administrasi', noHp: '081234560001', bank: 'BPD Bali', noRekening: '0110223344551', tanggalMasuk: '2019-03-01', aktif: true },
-    { id: 'P002', nip: 'WMC-T-002', nama: 'I Putu Gede Arsana', status: 'tetap', jabatan: 'Perawat', noHp: '081234560002', bank: 'BRI', noRekening: '4567012345671', tanggalMasuk: '2018-07-15', aktif: true },
-    { id: 'P003', nip: 'WMC-T-003', nama: 'I Komang Adi Saputra', status: 'tetap', jabatan: 'Sopir Ambulans', noHp: '081234560003', bank: 'BPD Bali', noRekening: '0110998877662', tanggalMasuk: '2020-01-06', aktif: true },
-    { id: 'P004', nip: 'WMC-T-004', nama: 'Ni Kadek Sri Wahyuni', status: 'tetap', jabatan: 'Staf Gudang Oksigen', noHp: '081234560004', bank: 'BNI', noRekening: '0987654321004', tanggalMasuk: '2021-05-10', aktif: true },
-    { id: 'P005', nip: 'WMC-T-005', nama: 'I Wayan Darma Putra', status: 'tetap', jabatan: 'Staf Perawatan Jenazah', noHp: '081234560005', bank: 'BRI', noRekening: '4567098765435', tanggalMasuk: '2022-02-01', aktif: true },
+    { id: 'P001', nip: 'WMC-T-001', nama: 'Ni Made Ayu Lestari', status: 'tetap', jabatan: 'Staf Administrasi', noHp: '081234560001', noKtp: '5171014503950001', alamat: 'Jl. Tukad Barito No. 12, Denpasar Selatan', bank: 'BPD Bali', noRekening: '0110223344551', tanggalMasuk: '2019-03-01', aktif: true },
+    { id: 'P002', nip: 'WMC-T-002', nama: 'I Putu Gede Arsana', status: 'tetap', jabatan: 'Perawat', noHp: '081234560002', noKtp: '5171021507940002', alamat: 'Jl. Tukad Yeh Aya No. 45, Denpasar Selatan', bank: 'BRI', noRekening: '4567012345671', tanggalMasuk: '2018-07-15', aktif: true },
+    { id: 'P003', nip: 'WMC-T-003', nama: 'I Komang Adi Saputra', status: 'tetap', jabatan: 'Sopir Ambulans', noHp: '081234560003', noKtp: '5171030804920003', alamat: 'Jl. Pulau Saelus No. 19, Sesetan, Denpasar', bank: 'BPD Bali', noRekening: '0110998877662', tanggalMasuk: '2020-01-06', aktif: true },
+    { id: 'P004', nip: 'WMC-T-004', nama: 'Ni Kadek Sri Wahyuni', status: 'tetap', jabatan: 'Staf Gudang Oksigen', noHp: '081234560004', noKtp: '5171045209960004', alamat: 'Jl. Raya Sesetan No. 88, Denpasar Selatan', bank: 'BNI', noRekening: '0987654321004', tanggalMasuk: '2021-05-10', aktif: true },
+    { id: 'P005', nip: 'WMC-T-005', nama: 'I Wayan Darma Putra', status: 'tetap', jabatan: 'Staf Perawatan Jenazah', noHp: '081234560005', noKtp: '5171012111910005', alamat: 'Jl. Tukad Pakerisan No. 33, Panjer, Denpasar', bank: 'BRI', noRekening: '4567098765435', tanggalMasuk: '2022-02-01', aktif: true },
     // Pegawai freelance
-    { id: 'F001', nip: 'WMC-F-001', nama: 'Ni Luh Putu Sari', status: 'freelance', jabatan: 'Perawat', noHp: '081234561001', bank: 'BPD Bali', noRekening: '0111000011001', tanggalMasuk: '2023-04-01', aktif: true },
-    { id: 'F002', nip: 'WMC-F-002', nama: 'I Gede Bagus Mahendra', status: 'freelance', jabatan: 'Sopir', noHp: '081234561002', bank: 'BRI', noRekening: '4567000011002', tanggalMasuk: '2022-09-12', aktif: true },
-    { id: 'F003', nip: 'WMC-F-003', nama: 'Ni Kadek Ratna Dewi', status: 'freelance', jabatan: 'Perawat', noHp: '081234561003', bank: 'BNI', noRekening: '0987000011003', tanggalMasuk: '2024-01-08', aktif: true },
-    { id: 'F004', nip: 'WMC-F-004', nama: 'I Made Wirawan', status: 'freelance', jabatan: 'Petugas Jenazah', noHp: '081234561004', bank: 'BPD Bali', noRekening: '0111000011004', tanggalMasuk: '2021-11-20', aktif: true },
-    { id: 'F005', nip: 'WMC-F-005', nama: 'I Ketut Suardana', status: 'freelance', jabatan: 'Sopir', noHp: '081234561005', bank: 'BRI', noRekening: '4567000011005', tanggalMasuk: '2023-06-03', aktif: true },
-    { id: 'F006', nip: 'WMC-F-006', nama: 'Ni Putu Eka Pratiwi', status: 'freelance', jabatan: 'Perawat', noHp: '081234561006', bank: 'Mandiri', noRekening: '1450000011006', tanggalMasuk: '2024-08-19', aktif: true },
-    { id: 'F007', nip: 'WMC-F-007', nama: 'I Nyoman Budiarta', status: 'freelance', jabatan: 'Petugas Jenazah', noHp: '081234561007', bank: 'BPD Bali', noRekening: '0111000011007', tanggalMasuk: '2022-03-14', aktif: true },
-    { id: 'F008', nip: 'WMC-F-008', nama: 'I Kadek Yoga Pratama', status: 'freelance', jabatan: 'Sopir', noHp: '081234561008', bank: 'BNI', noRekening: '0987000011008', tanggalMasuk: '2025-02-10', aktif: true },
-    { id: 'F009', nip: 'WMC-F-009', nama: 'Ni Komang Tri Astuti', status: 'freelance', jabatan: 'Perawat', noHp: '081234561009', bank: 'BRI', noRekening: '4567000011009', tanggalMasuk: '2025-07-01', aktif: true },
-    { id: 'F010', nip: 'WMC-F-010', nama: 'I Wayan Sudiarsa', status: 'freelance', jabatan: 'Petugas Jenazah', noHp: '081234561010', bank: 'BPD Bali', noRekening: '0111000011010', tanggalMasuk: '2020-10-05', aktif: false },
+    { id: 'F001', nip: 'WMC-F-001', nama: 'Ni Luh Putu Sari', status: 'freelance', jabatan: 'Perawat', noHp: '081234561001', noKtp: '5103025406970001', alamat: 'Jl. Bypass Ngurah Rai No. 102, Jimbaran', bank: 'BPD Bali', noRekening: '0111000011001', tanggalMasuk: '2023-04-01', aktif: true },
+    { id: 'F002', nip: 'WMC-F-002', nama: 'I Gede Bagus Mahendra', status: 'freelance', jabatan: 'Sopir', noHp: '081234561002', noKtp: '5171021208930002', alamat: 'Jl. Danau Tamblingan No. 27, Sanur, Denpasar', bank: 'BRI', noRekening: '4567000011002', tanggalMasuk: '2022-09-12', aktif: true },
+    { id: 'F003', nip: 'WMC-F-003', nama: 'Ni Kadek Ratna Dewi', status: 'freelance', jabatan: 'Perawat', noHp: '081234561003', noKtp: '5171034912980003', alamat: 'Jl. Merdeka No. 14, Renon, Denpasar Timur', bank: 'BNI', noRekening: '0987000011003', tanggalMasuk: '2024-01-08', aktif: true },
+    { id: 'F004', nip: 'WMC-F-004', nama: 'I Made Wirawan', status: 'freelance', jabatan: 'Petugas Jenazah', noHp: '081234561004', noKtp: '5171010505890004', alamat: 'Jl. Palapa XI No. 9, Sesetan, Denpasar', bank: 'BPD Bali', noRekening: '0111000011004', tanggalMasuk: '2021-11-20', aktif: true },
+    { id: 'F005', nip: 'WMC-F-005', nama: 'I Ketut Suardana', status: 'freelance', jabatan: 'Sopir', noHp: '081234561005', noKtp: '5103051903900005', alamat: 'Jl. Raya Sading No. 51, Mengwi, Badung', bank: 'BRI', noRekening: '4567000011005', tanggalMasuk: '2023-06-03', aktif: true },
+    { id: 'F006', nip: 'WMC-F-006', nama: 'Ni Putu Eka Pratiwi', status: 'freelance', jabatan: 'Perawat', noHp: '081234561006', noKtp: '5103016101990006', alamat: 'Jl. Uluwatu No. 76, Pecatu, Badung', bank: 'Mandiri', noRekening: '1450000011006', tanggalMasuk: '2024-08-19', aktif: true },
+    { id: 'F007', nip: 'WMC-F-007', nama: 'I Nyoman Budiarta', status: 'freelance', jabatan: 'Petugas Jenazah', noHp: '081234561007', noKtp: '5171041707880007', alamat: 'Jl. Gunung Agung No. 63, Denpasar Barat', bank: 'BPD Bali', noRekening: '0111000011007', tanggalMasuk: '2022-03-14', aktif: true },
+    { id: 'F008', nip: 'WMC-F-008', nama: 'I Kadek Yoga Pratama', status: 'freelance', jabatan: 'Sopir', noHp: '081234561008', noKtp: '5171012802960008', alamat: 'Jl. Waturenggong No. 21, Panjer, Denpasar', bank: 'BNI', noRekening: '0987000011008', tanggalMasuk: '2025-02-10', aktif: true },
+    { id: 'F009', nip: 'WMC-F-009', nama: 'Ni Komang Tri Astuti', status: 'freelance', jabatan: 'Perawat', noHp: '081234561009', noKtp: '5103015510000009', alamat: 'Jl. Dharmawangsa No. 40, Ungasan, Badung', bank: 'BRI', noRekening: '4567000011009', tanggalMasuk: '2025-07-01', aktif: true },
+    { id: 'F010', nip: 'WMC-F-010', nama: 'I Wayan Sudiarsa', status: 'freelance', jabatan: 'Petugas Jenazah', noHp: '081234561010', noKtp: '5171020309850010', alamat: 'Jl. Sidakarya No. 15, Denpasar Selatan', bank: 'BPD Bali', noRekening: '0111000011010', tanggalMasuk: '2020-10-05', aktif: false },
   ];
 
   // Komponen gaji pegawai tetap (per bulan)
@@ -70,9 +70,9 @@
   ];
 
   const users = [
-    { id: 'U001', username: 'owner', password: 'owner123', nama: 'I Made Wira Santika', role: 'owner', pegawaiId: null, aktif: true },
-    { id: 'U002', username: 'hrd', password: 'hrd123', nama: 'Ni Luh Ayu Pradnyani', role: 'hrd', pegawaiId: null, aktif: true },
-    { id: 'U003', username: 'accounting', password: 'accounting123', nama: 'Kadek Dewi Anggreni', role: 'accounting', pegawaiId: null, aktif: true },
+    { id: 'U001', username: 'owner', password: 'owner123', nama: 'I Made Wira Santika', role: 'owner', pegawaiId: null, noHp: '081138000001', noKtp: '5171011001800001', alamat: 'Jl. Palapa XIV No. 2, Sesetan, Denpasar Selatan', bank: 'BPD Bali', noRekening: '0110112233441', aktif: true },
+    { id: 'U002', username: 'hrd', password: 'hrd123', nama: 'Ni Luh Ayu Pradnyani', role: 'hrd', pegawaiId: null, noHp: '081138000002', noKtp: '5171025204880002', alamat: 'Jl. Tukad Badung No. 18, Renon, Denpasar Selatan', bank: 'BRI', noRekening: '4567001122332', aktif: true },
+    { id: 'U003', username: 'accounting', password: 'accounting123', nama: 'Kadek Dewi Anggreni', role: 'accounting', pegawaiId: null, noHp: '081138000003', noKtp: '5171034808910003', alamat: 'Jl. Pulau Komodo No. 7, Denpasar Barat', bank: 'BNI', noRekening: '0987001122333', aktif: true },
     { id: 'U004', username: 'pegawai', password: 'pegawai123', nama: 'I Putu Gede Arsana', role: 'pegawai', pegawaiId: 'P002', aktif: true },
     { id: 'U005', username: 'freelance', password: 'freelance123', nama: 'Ni Luh Putu Sari', role: 'pegawai', pegawaiId: 'F001', aktif: true },
   ];
@@ -294,7 +294,7 @@
   ];
 
   window.SEED = {
-    versi: 5,
+    versi: 6,
     perusahaan: { nama: 'CV Wira Medical Care', alamat: 'Jl. Palapa XIV No. 2, Sesetan, Denpasar Selatan' },
     periodeAktif: '2026-11',
     ttdOwner: null,

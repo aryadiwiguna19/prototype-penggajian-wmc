@@ -1391,6 +1391,134 @@
           </tr>`).join('');
       }).join('');
     },
+
+    /** Render halaman Profil + Ubah Password untuk seluruh peran sesuai atribut ERD User */
+    mountProfil(containerId, sesi) {
+      const root = document.getElementById(containerId);
+      if (!root || !sesi) return null;
+      const db = Store.get();
+      const p = Store.profilUser(db, sesi);
+      if (!p) return null;
+      const roleLabel = (window.Layout && Layout.ROLE_LABEL && Layout.ROLE_LABEL[p.role]) || p.role;
+      const inisial = p.nama.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+      const rek = p.noRekening ? `${p.bank ? p.bank + ' · ' : ''}${Fmt.rekening(p.noRekening)}` : '-';
+      const statusBadge = p.aktif
+        ? '<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">AKTIF</span>'
+        : '<span class="badge text-bg-secondary">NONAKTIF</span>';
+      const rows = [
+        ['Username', Fmt.esc(p.username)],
+        ['Nama', Fmt.esc(p.nama)],
+        ['Jenis Pegawai', Fmt.esc(p.jenisPegawai + (p.jabatan ? ' · ' + p.jabatan : ''))],
+        ['Status', statusBadge],
+      ];
+      if (p.role === 'pegawai') {
+        rows.push(
+          ['No. Telp', Fmt.esc(p.noTelp)],
+          ['No. KTP', Fmt.esc(p.noKtp)],
+          ['Alamat', Fmt.esc(p.alamat)],
+          ['No. Rekening', Fmt.esc(rek)],
+          ['Gaji Pokok', p.gajiPokok != null ? Fmt.rupiah(p.gajiPokok) : '-'],
+          ['Tunjangan Makan', p.tunjanganMakan != null ? Fmt.rupiah(p.tunjanganMakan) : '-'],
+          ['Tunjangan Transport', p.tunjanganTransport != null ? Fmt.rupiah(p.tunjanganTransport) : '-']
+        );
+      }
+
+      const passField = (id, label, auto, hint) => `
+        <div class="mb-3">
+          <label class="form-label" for="${id}">${label}</label>
+          <div class="input-group has-validation">
+            <input class="form-control" id="${id}" type="password" maxlength="40" autocomplete="${auto}">
+            <button class="btn btn-outline-secondary" type="button" data-toggle-pass="${id}" aria-label="Tampilkan password"><i class="bi bi-eye"></i></button>
+            <div class="invalid-feedback" id="err-${id}"></div>
+          </div>
+          ${hint ? `<div class="form-text">${hint}</div>` : ''}
+        </div>`;
+
+      root.innerHTML = `
+        <div class="row g-3 align-items-start">
+          <div class="col-lg-6">
+            <div class="card">
+              <div class="card-header">Profil</div>
+              <div class="card-body">
+                <div class="d-flex align-items-center gap-3 pb-3 mb-2 border-bottom">
+                  <div class="avatar-lg">${Fmt.esc(inisial)}</div>
+                  <div>
+                    <div class="fs-5 fw-bold lh-sm">${Fmt.esc(p.nama)}</div>
+                    <div class="small text-muted">${Fmt.esc(roleLabel)}${p.nip ? ' · ' + Fmt.esc(p.nip) : ''}</div>
+                  </div>
+                </div>
+                <div>${rows.map(([lbl, val]) => `<div class="profil-row"><div class="profil-lbl">${lbl}</div><div class="profil-val">${val}</div></div>`).join('')}</div>
+                <div class="small text-muted mt-3">Perubahan data diri dilakukan oleh HRD / Owner.</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card">
+              <div class="card-header">Ubah password</div>
+              <div class="card-body">
+                <form id="formUbahPass" novalidate autocomplete="off">
+                  ${passField('pPassLama', 'Password lama', 'current-password')}
+                  ${passField('pPassBaru', 'Password baru', 'new-password', 'Minimal 4 karakter.')}
+                  ${passField('pPassUlang', 'Ulangi password baru', 'new-password')}
+                  <button type="submit" class="btn btn-primary">Simpan Password</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      root.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById(btn.dataset.togglePass);
+          const show = inp.type === 'password';
+          inp.type = show ? 'text' : 'password';
+          btn.innerHTML = `<i class="bi bi-eye${show ? '-slash' : ''}"></i>`;
+        });
+      });
+
+      ['pPassLama', 'pPassBaru', 'pPassUlang'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', () => {
+          document.getElementById(id).classList.remove('is-invalid');
+        });
+      });
+
+      document.getElementById('formUbahPass').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fLama = document.getElementById('pPassLama');
+        const fBaru = document.getElementById('pPassBaru');
+        const fUlang = document.getElementById('pPassUlang');
+        [fLama, fBaru, fUlang].forEach((el) => el.classList.remove('is-invalid'));
+
+        const curDb = Store.get();
+        if (!fLama.value) {
+          document.getElementById('err-pPassLama').textContent = 'Password lama wajib diisi.';
+          fLama.classList.add('is-invalid'); fLama.focus(); return;
+        }
+        if (fBaru.value.length < 4) {
+          document.getElementById('err-pPassBaru').textContent = 'Password baru minimal 4 karakter.';
+          fBaru.classList.add('is-invalid'); fBaru.focus(); return;
+        }
+        if (fUlang.value !== fBaru.value) {
+          document.getElementById('err-pPassUlang').textContent = 'Konfirmasi password baru tidak sama.';
+          fUlang.classList.add('is-invalid'); fUlang.focus(); return;
+        }
+        const res = Store.ubahPassword(curDb, p.username, fLama.value, fBaru.value);
+        if (!res.ok) {
+          const target = res.field === 'baru' ? fBaru : fLama;
+          document.getElementById(`err-${target.id}`).textContent = res.error;
+          target.classList.add('is-invalid'); target.focus(); return;
+        }
+        Store.save(curDb);
+        e.target.reset();
+        root.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+          document.getElementById(btn.dataset.togglePass).type = 'password';
+          btn.innerHTML = '<i class="bi bi-eye"></i>';
+        });
+        UI.toast('Password berhasil diperbarui');
+      });
+
+      return root;
+    },
   };
 
   if (typeof document !== 'undefined' && document.addEventListener && !document._wmcSlipDelegated) {

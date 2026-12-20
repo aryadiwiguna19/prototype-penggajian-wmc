@@ -17,12 +17,14 @@
       ['user', 'Data User', 'person-gear'],
       ['jurnal', 'Jurnal Umum', 'journal-text', 'Laporan'],
       ['laporan', 'Laporan Penggajian', 'file-earmark-bar-graph'],
+      ['profil', 'Profil', 'person-circle', 'Akun'],
     ],
     hrd: [
       ['dashboard', 'Dashboard', 'speedometer2'],
       ['pegawai', 'Data Pegawai', 'people', 'Data Master'],
       ['komponen-gaji', 'Komponen Gaji Tetap', 'cash-stack'],
       ['absensi', 'Data Absensi', 'calendar-check'],
+      ['profil', 'Profil', 'person-circle', 'Akun'],
     ],
     accounting: [
       ['dashboard', 'Dashboard', 'speedometer2'],
@@ -32,10 +34,12 @@
       ['pengajuan', 'Status Pengajuan', 'send-check'],
       ['pembayaran', 'Pembayaran', 'wallet2'],
       ['jurnal', 'Jurnal Umum', 'journal-text', 'Laporan'],
+      ['profil', 'Profil', 'person-circle', 'Akun'],
     ],
     pegawai: [
       ['dashboard', 'Beranda', 'house'],
       ['riwayat', 'Riwayat & Slip Pembayaran', 'receipt'],
+      ['profil', 'Profil', 'person-circle', 'Akun'],
     ],
   };
 
@@ -122,7 +126,9 @@
               <span class="d-block text-muted" style="font-size:.75rem">${ROLE_LABEL[s.role]}</span></span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
-              ${s.role === 'owner' || s.role === 'accounting' ? `<li><button class="dropdown-item" id="btnTtdPeran"><i class="bi bi-pen me-2"></i>Tanda Tangan ${ROLE_LABEL[s.role]}</button></li><li><hr class="dropdown-divider"></li>` : ''}
+              <li><a class="dropdown-item" href="../${s.role}/profil.html"><i class="bi bi-person-circle me-2"></i>Profil</a></li>
+              ${s.role === 'owner' || s.role === 'accounting' ? `<li><button class="dropdown-item" id="btnTtdPeran"><i class="bi bi-pen me-2"></i>Tanda Tangan ${ROLE_LABEL[s.role]}</button></li>` : ''}
+              <li><hr class="dropdown-divider"></li>
               <li><button class="dropdown-item" id="btnLogout"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
             </ul>
           </div>

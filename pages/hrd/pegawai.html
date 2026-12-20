@@ -103,6 +103,16 @@
               <div class="invalid-feedback">No. HP 10–13 digit, diawali 08.</div>
             </div>
             <div class="col-md-6">
+              <label class="form-label" for="fKtp">No. KTP</label>
+              <input class="form-control" id="fKtp" inputmode="numeric" maxlength="16" placeholder="16 digit NIK">
+              <div class="invalid-feedback">No. KTP harus 16 digit angka.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="fAlamat">Alamat</label>
+              <input class="form-control" id="fAlamat" maxlength="120" placeholder="Alamat lengkap tempat tinggal">
+              <div class="invalid-feedback">Alamat wajib diisi (minimal 5 karakter).</div>
+            </div>
+            <div class="col-md-6">
               <label class="form-label" for="fMasuk">Tanggal masuk</label>
               <input type="date" class="form-control" id="fMasuk">
               <div class="invalid-feedback">Tanggal masuk wajib diisi dan tidak boleh melewati hari ini.</div>
@@ -244,6 +254,8 @@
       aturJabatan(st, p && p.jabatan);
       $('fNama').value = p ? p.nama : '';
       $('fHp').value = p ? p.noHp : '';
+      $('fKtp').value = p ? (p.noKtp || '') : '';
+      $('fAlamat').value = p ? (p.alamat || '') : '';
       $('fMasuk').value = p ? p.tanggalMasuk : Fmt.hariIni();
       $('fBank').value = p ? p.bank : '';
       $('fRek').value = p ? p.noRekening : '';
@@ -282,6 +294,7 @@
       $('formTitle').textContent = `Tambah Pegawai ${r.value === 'tetap' ? 'Tetap' : 'Freelance'}`;
     }));
     $('fHp').addEventListener('input', () => { $('fHp').value = digit($('fHp').value); });
+    $('fKtp').addEventListener('input', () => { $('fKtp').value = digit($('fKtp').value); });
     $('fRek').addEventListener('input', () => { $('fRek').value = digit($('fRek').value); });
 
     function valid() {
@@ -290,6 +303,8 @@
         ['fNama', $('fNama').value.trim().length >= 3],
         [st === 'freelance' ? 'fPosisi' : 'fJabatanTeks', st === 'freelance' ? !!$('fPosisi').value : !!$('fJabatanTeks').value.trim()],
         ['fHp', /^08\d{8,11}$/.test($('fHp').value)],
+        ['fKtp', /^\d{16}$/.test($('fKtp').value)],
+        ['fAlamat', $('fAlamat').value.trim().length >= 5],
         ['fMasuk', !!$('fMasuk').value && $('fMasuk').value <= Fmt.hariIni()],
         ['fBank', !!$('fBank').value],
       ];
@@ -313,7 +328,10 @@
       const data = {
         nama: $('fNama').value.trim().replace(/\s+/g, ' '),
         jabatan: st === 'freelance' ? $('fPosisi').value : $('fJabatanTeks').value.trim(),
-        noHp: $('fHp').value, bank: $('fBank').value, noRekening: $('fRek').value,
+        noHp: $('fHp').value,
+        noKtp: $('fKtp').value,
+        alamat: $('fAlamat').value.trim().replace(/\s+/g, ' '),
+        bank: $('fBank').value, noRekening: $('fRek').value,
         tanggalMasuk: $('fMasuk').value,
       };
       let p;

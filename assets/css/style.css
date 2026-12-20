@@ -61,6 +61,15 @@ body { background: var(--wmc-bg); font-size: .925rem; }
 .sidebar-foot { font-size: .72rem; color: #7b9283; border-top: 1px solid #edf3ef; padding: 1rem 1.25rem; }
 
 .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--wmc-primary); color: #fff; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 600; }
+.avatar-lg { width: 48px; height: 48px; border-radius: 50%; background: #ecfdf1; color: var(--wmc-primary-dark); border: 1px solid #c6efd3; display: inline-grid; place-items: center; font-size: 1rem; font-weight: 700; flex-shrink: 0; }
+.profil-row { display: flex; gap: 1rem; padding: .45rem 0; border-bottom: 1px solid #f1f5f2; font-size: .9rem; }
+.profil-row:last-child { border-bottom: 0; }
+.profil-lbl { width: 165px; flex-shrink: 0; color: #6b7c72; }
+.profil-val { flex: 1; min-width: 0; font-weight: 500; word-break: break-word; }
+@media (max-width: 575.98px) {
+  .profil-row { flex-direction: column; gap: .1rem; }
+  .profil-lbl { width: auto; font-size: .8rem; }
+}
 
 /* ----- Notifikasi topbar ----- */
 .btn-notif { position: relative; width: 40px; height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 10px; border: 1px solid #b6e3c4; background: #fff; color: #1f2d24; font-size: 1.1rem; }

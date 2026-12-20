@@ -130,6 +130,43 @@
       const p = u.pegawaiId && db.pegawai.find((x) => x.id === u.pegawaiId);
       return p ? p.nama : u.nama;
     },
+    /** Data profil lengkap user sesuai atribut ERD (gabung users + pegawai + komponenGaji) */
+    profilUser(db, sesi) {
+      if (!db || !sesi) return null;
+      const u = db.users.find((x) => x.username === sesi.username) || db.users.find((x) => x.id === sesi.id);
+      if (!u) return null;
+      const p = u.pegawaiId ? db.pegawai.find((x) => x.id === u.pegawaiId) : null;
+      const k = p && p.status === 'tetap' ? db.komponenGaji.find((x) => x.pegawaiId === p.id) : null;
+      const jenisPegawai = p ? (p.status === 'tetap' ? 'Pegawai Tetap' : 'Pegawai Freelance') : 'Manajemen / Staf';
+      return {
+        idUser: u.id,
+        username: u.username,
+        role: u.role,
+        nama: p ? p.nama : u.nama,
+        nip: p ? p.nip : null,
+        jenisPegawai,
+        jabatan: p ? p.jabatan : null,
+        aktif: p ? (u.aktif && p.aktif) : u.aktif,
+        noTelp: (p ? p.noHp : u.noHp) || '-',
+        noKtp: (p ? p.noKtp : u.noKtp) || '-',
+        alamat: (p ? p.alamat : u.alamat) || '-',
+        bank: (p ? p.bank : u.bank) || '',
+        noRekening: (p ? p.noRekening : u.noRekening) || '',
+        gajiPokok: k ? k.gajiPokok : null,
+        tunjanganMakan: k ? k.tunjanganMakan : null,
+        tunjanganTransport: k ? k.tunjanganTransport : null,
+        pegawaiId: u.pegawaiId || null,
+      };
+    },
+    /** Validasi & ubah password user pada db yang diberikan (tidak menyimpan; panggil Store.save(db)) */
+    ubahPassword(db, username, passLama, passBaru) {
+      const u = db && db.users.find((x) => x.username === username);
+      if (!u) return { ok: false, field: 'lama', error: 'Akun tidak ditemukan.' };
+      if (passLama !== u.password) return { ok: false, field: 'lama', error: 'Password lama tidak sesuai.' };
+      if (!passBaru || String(passBaru).length < 4) return { ok: false, field: 'baru', error: 'Password baru minimal 4 karakter.' };
+      u.password = String(passBaru);
+      return { ok: true, user: u };
+    },
 
     /** Jumlah komponen gaji bulanan (gaji pokok + tunjangan makan + tunjangan transport), tanpa lembur */
     totalKomponen(k) { return k.gajiPokok + k.tunjanganMakan + k.tunjanganTransport; },
