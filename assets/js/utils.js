@@ -369,12 +369,12 @@
 
     /** HTML blok tanda tangan tunggal (Owner) */
     ttdHtml(db, p, opt) {
-      const o = Object.assign({ jabatan: 'Owner', catatan: true }, opt || {});
+      const o = Object.assign({ keterangan: 'Mengetahui / Menyetujui,', jabatan: 'Owner', catatan: true }, opt || {});
       const atasan = UI.atasanPengajuan(db, p);
       return `<div class="slip-ttd">
         <div class="slip-ttd-box">
           <div class="small">Denpasar, ${Fmt.tanggal(atasan.tanggal)}</div>
-          <div class="small text-muted">Mengetahui / Menyetujui,</div>
+          <div class="small text-muted">${Fmt.esc(o.keterangan)}</div>
           <div class="small fw-semibold">${Fmt.esc(o.jabatan)}</div>
           <div class="slip-ttd-svg">${UI._ttdVisualHtml(atasan)}</div>
           <div class="fw-semibold text-decoration-underline">${Fmt.esc(atasan.nama)}</div>
@@ -383,12 +383,13 @@
       </div>`;
     },
 
-    /** HTML blok tanda tangan dua kolom (Jurnal Umum: Accounting & Owner; Slip: Accounting & Pegawai) */
+    /** HTML blok tanda tangan dua kolom (Jurnal Umum & Slip: Accounting & Owner) */
     ttdDuaKolomHtml(opt) {
       const o = opt || {};
       const renderCol = (col) => `
         <div>
-          <div class="small fw-semibold">${Fmt.esc(col.label)}</div>
+          <div class="small ${col.sublabel ? 'text-muted' : 'fw-semibold'}">${Fmt.esc(col.label)}</div>
+          ${col.sublabel ? `<div class="small fw-semibold">${Fmt.esc(col.sublabel)}</div>` : ''}
           <div class="slip-ttd-line">${col.kosong ? '' : UI._ttdVisualHtml(col.info)}</div>
           <div class="small fw-semibold">${Fmt.esc(col.kosong ? col.nama : col.info.nama)}</div>
         </div>`;
@@ -540,6 +541,7 @@
       const peg = db.pegawai.find((x) => x.id === d.pegawaiId) || { nama: d.pegawaiId, nip: '-', jabatan: '-' };
       const by = p.pembayaran || {};
       const acc = UI.infoTtd(db, 'accounting', p.dibuatOleh, by.tanggal || p.tanggalDiajukan);
+      const atasan = UI.atasanPengajuan(db, p);
       const baris = (label, nilai, cls) => `<tr class="${cls || ''}"><td>${label}</td><td class="num">${nilai}</td></tr>`;
       let isi;
       if (p.jenis === 'tetap') {
@@ -586,8 +588,8 @@
           <div class="small fst-italic text-capitalize">${Fmt.terbilang(d.total)}</div>
         </div>
         ${UI.ttdDuaKolomHtml({
-          kiri: { label: 'Dibuat oleh,', info: acc },
-          kanan: { label: 'Diterima oleh,', nama: peg.nama, kosong: true },
+          kiri: { label: 'Dibuat oleh,', sublabel: 'Accounting', info: acc },
+          kanan: { label: 'Disetujui oleh,', sublabel: 'Owner', info: atasan },
         })}
         <div class="small text-muted mt-3">Slip ini dibuat otomatis oleh sistem dari pembayaran yang telah disetujui Owner dan diproses Accounting.</div>
       </div>`;
@@ -656,17 +658,18 @@
       }
     },
 
-    /** Gambar tanda tangan tunggal di jsPDF (Laporan) */
-    _pdfTtd(doc, xCenter, y, atasan) {
+    /** Gambar tanda tangan tunggal di jsPDF (Slip & Laporan) */
+    _pdfTtd(doc, xCenter, y, atasan, opt) {
+      const o = Object.assign({ keterangan: 'Mengetahui / Menyetujui,', jabatan: 'Owner' }, opt || {});
       const pageH = UI._pdfPageH(doc);
       if (y + 38 > pageH - 12) { doc.addPage(); y = 18; }
       const nama = UI._pdfTxt(atasan.nama);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(30, 41, 35);
       doc.text(`Denpasar, ${Fmt.tanggal(atasan.tanggal)}`, xCenter, y, { align: 'center' });
       doc.setTextColor(95, 110, 100);
-      doc.text('Mengetahui / Menyetujui,', xCenter, y + 4.5, { align: 'center' });
+      doc.text(UI._pdfTxt(o.keterangan), xCenter, y + 4.5, { align: 'center' });
       doc.setFont('helvetica', 'bold'); doc.setTextColor(30, 41, 35);
-      doc.text('Owner', xCenter, y + 9, { align: 'center' });
+      doc.text(UI._pdfTxt(o.jabatan), xCenter, y + 9, { align: 'center' });
 
       UI._pdfGambarTtd(doc, xCenter, y + 10.5, atasan);
 
@@ -681,11 +684,12 @@
       return y + 38;
     },
 
-    /** Gambar tanda tangan 2 kolom di jsPDF (Jurnal: Accounting & Owner; Slip: Dibuat oleh & Diterima oleh) */
+    /** Gambar tanda tangan 2 kolom di jsPDF (Jurnal Umum & Slip: Accounting & Owner) */
     _pdfTtdDuaKolom(doc, L, R, y, opt) {
       const o = opt || {};
       const pageH = UI._pdfPageH(doc);
-      const blockH = (o.judulAtas ? 6 : 0) + 34;
+      const hasSub = !!(o.kiri && o.kiri.sublabel) || !!(o.kanan && o.kanan.sublabel);
+      const blockH = (o.judulAtas ? 6 : 0) + (hasSub ? 4 : 0) + 34;
       if (y + blockH > pageH - 12) { doc.addPage(); y = 18; }
       const mid = (L + R) / 2;
       const xKiri = L + (R - L) * 0.25;
@@ -698,20 +702,27 @@
       }
 
       const drawCol = (xc, col) => {
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(25, 35, 30);
+        doc.setFont('helvetica', col.sublabel ? 'normal' : 'bold'); doc.setFontSize(9);
+        doc.setTextColor(col.sublabel ? 95 : 25, col.sublabel ? 110 : 35, col.sublabel ? 100 : 30);
         doc.text(UI._pdfTxt(col.label), xc, y, { align: 'center' });
-        if (!col.kosong) UI._pdfGambarTtd(doc, xc, y + 2.5, col.info);
+        let off = 0;
+        if (col.sublabel) {
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(25, 35, 30);
+          doc.text(UI._pdfTxt(col.sublabel), xc, y + 4.5, { align: 'center' });
+          off = 4;
+        }
+        if (!col.kosong) UI._pdfGambarTtd(doc, xc, y + 2.5 + off, col.info);
         doc.setDrawColor(145, 160, 152); doc.setLineWidth(0.3);
-        doc.line(xc - 28, y + 19.5, xc + 28, y + 19.5);
+        doc.line(xc - 28, y + 19.5 + off, xc + 28, y + 19.5 + off);
         const namaTxt = UI._pdfTxt(col.kosong ? col.nama : col.info.nama);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(20, 30, 25);
         const namaLines = doc.splitTextToSize(namaTxt, 66);
-        doc.text(namaLines, xc, y + 24.5, { align: 'center' });
+        doc.text(namaLines, xc, y + 24.5 + off, { align: 'center' });
       };
 
       drawCol(xKiri, o.kiri);
       drawCol(xKanan, o.kanan);
-      return y + 32;
+      return y + (hasSub ? 36 : 32);
     },
 
     /** Fallback unduh dokumen HTML mandiri bila CDN jsPDF tidak tersedia */
@@ -743,6 +754,7 @@
       const peg = db.pegawai.find((x) => x.id === d.pegawaiId) || { nama: d.pegawaiId, nip: '-', jabatan: '-', status: p.jenis };
       const by = p.pembayaran || {};
       const acc = UI.infoTtd(db, 'accounting', p.dibuatOleh, by.tanggal || p.tanggalDiajukan);
+      const atasan = UI.atasanPengajuan(db, p);
       const jenisJudul = p.jenis === 'tetap' ? 'SLIP GAJI' : 'SLIP / REKAP UPAH FREELANCE';
       const baseName = `${p.jenis === 'tetap' ? 'Slip_Gaji' : 'Slip_Upah_Freelance'}_${peg.nip}_${p.periode}`;
 
@@ -858,8 +870,8 @@
       y += 26;
 
       y = UI._pdfTtdDuaKolom(doc, L, R, y, {
-        kiri: { label: 'Dibuat oleh,', info: acc },
-        kanan: { label: 'Diterima oleh,', nama: peg.nama, kosong: true },
+        kiri: { label: 'Dibuat oleh,', sublabel: 'Accounting', info: acc },
+        kanan: { label: 'Disetujui oleh,', sublabel: 'Owner', info: atasan },
       });
 
       if (y > 278) { doc.addPage(); y = 20; }
