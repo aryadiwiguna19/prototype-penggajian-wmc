@@ -47,7 +47,6 @@
               <tfoot id="tfoot"></tfoot>
             </table>
           </div>
-          <div class="card-body py-2 small text-muted border-top"><i class="bi bi-calendar-check me-1"></i>Rekap kehadiran berasal dari <b>Data Absensi</b> HRD dan hanya sebagai informasi; tidak mengubah perhitungan gaji.</div>
           <div class="card-footer bg-white d-flex flex-wrap gap-2 align-items-center" id="aksiBawah"></div>
         </div>
 
@@ -116,10 +115,8 @@
         alert = `<div class="alert alert-info d-flex align-items-center gap-2"><i class="bi bi-info-circle"></i>
           Belum ada perhitungan gaji tetap untuk ${Fmt.periode(periodeDipilih())}. Klik <b>Buat Perhitungan</b> untuk menghitung dari komponen gaji yang dikelola HRD.</div>`;
       } else if (m === 'preview' || m === 'draft') {
-        alert = `<div class="alert alert-light border small"><i class="bi bi-pencil-square me-1"></i>
-          Gaji pokok dan tunjangan diambil dari <b>Komponen Gaji Tetap</b> (HRD) dan tidak dapat diubah di sini. Isi <b>lembur</b> dan <b>potongan kasbon</b> bila ada, lalu simpan sebagai draft atau ajukan ke Owner.</div>`;
         if (m === 'draft' && p.catatanOwner) {
-          alert = `<div class="alert alert-warning small"><i class="bi bi-arrow-repeat me-1"></i>Sedang diperbaiki setelah ditolak. Catatan Owner: <b>${Fmt.esc(p.catatanOwner)}</b></div>` + alert;
+          alert = `<div class="alert alert-warning small"><i class="bi bi-arrow-repeat me-1"></i>Sedang diperbaiki setelah ditolak. Catatan Owner: <b>${Fmt.esc(p.catatanOwner)}</b></div>`;
         }
       } else if (m === 'ditolak') {
         alert = `<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2"><i class="bi bi-x-octagon"></i>

@@ -12,52 +12,36 @@
   <div class="login-wrap">
     <section class="login-side">
       <div>
-        <div class="logo-tile logo-tile-lg mb-3"><img src="assets/images/logo.jpeg" alt="Logo Wira Medical Care"></div>
-        <div class="fw-semibold fs-5 text-white">CV Wira Medical Care</div>
-        <div class="small opacity-75">Sistem Informasi Penggajian Karyawan &amp; Penjurnalan</div>
+        <div class="logo-tile logo-tile-lg mx-auto mb-4"><img src="assets/images/logo.jpeg" alt="Logo Wira Medical Care"></div>
+        <div class="fw-bold fs-4 text-white mb-1">CV Wira Medical Care</div>
+        <div class="fs-6 opacity-90">Sistem Informasi Penggajian Karyawan &amp; Penjurnalan</div>
       </div>
-      <div>
-        <h2 class="fw-bold text-white mb-3">Penggajian yang tercatat, disetujui, dan langsung terjurnal.</h2>
-        <ul class="list-unstyled opacity-75">
-          <li class="mb-2"><i class="bi bi-check2-circle me-2"></i>Tarif job freelance diambil dari data master</li>
-          <li class="mb-2"><i class="bi bi-check2-circle me-2"></i>Pembayaran diproses setelah disetujui Owner</li>
-          <li class="mb-2"><i class="bi bi-check2-circle me-2"></i>Jurnal terbentuk otomatis dari pembayaran</li>
-        </ul>
-      </div>
-      <div class="small opacity-50"></div>
     </section>
 
     <main class="login-main">
-      <div style="width:100%;max-width:440px">
+      <div style="width:100%;max-width:400px">
         <h1 class="h4 fw-bold mb-1">Masuk</h1>
-        <p class="text-muted mb-4">Pilih level pengguna atau masukkan username.</p>
-
-        <div class="row g-2 mb-2" id="roleCards" aria-label="Level pengguna"></div>
-        <!-- Pilihan akun, muncul setelah memilih level Pegawai (atau level dengan lebih dari satu akun) -->
-        <div class="card border-primary-subtle bg-primary-subtle mb-4 d-none" id="pilihAkun">
-          <div class="card-body py-2 px-3">
-            <div class="small fw-semibold mb-2"><i class="bi bi-arrow-return-right me-1"></i><span id="judulAkun"></span></div>
-            <div style="max-height:230px;overflow:hidden auto;padding:3px;margin:-3px"><div class="row g-2" id="akunCards"></div></div>
-          </div>
-        </div>
-        <div class="mb-4" id="jarakBawah"></div>
+        <p class="text-muted mb-4">Masukkan username dan password Anda.</p>
 
         <form id="loginForm" novalidate>
           <div class="mb-3">
             <label class="form-label" for="username">Username</label>
-            <input class="form-control" id="username" autocomplete="username" placeholder="mis. accounting">
-            <div class="invalid-feedback" id="errUsername">Username tidak ditemukan. Gunakan salah satu akun demo di atas.</div>
+            <input class="form-control" id="username" autocomplete="username" placeholder="Masukkan username">
+            <div class="invalid-feedback" id="errUsername">Username wajib diisi.</div>
           </div>
-          <div class="mb-3">
+          <div class="mb-4">
             <label class="form-label" for="password">Password</label>
-            <input class="form-control" id="password" type="password" placeholder="Tidak diperlukan pada prototype" disabled>
+            <div class="input-group has-validation">
+              <input class="form-control" id="password" type="password" autocomplete="current-password" placeholder="Masukkan password">
+              <button class="btn btn-outline-secondary" type="button" id="togglePass" aria-label="Tampilkan password"><i class="bi bi-eye"></i></button>
+              <div class="invalid-feedback" id="errPassword">Password wajib diisi.</div>
+            </div>
           </div>
           <button class="btn btn-primary w-100" type="submit">Masuk</button>
         </form>
 
         <hr class="my-4">
         <button class="btn btn-outline-secondary btn-sm" id="btnReset"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset Data Demo</button>
-        <span class="small text-muted ms-2">Klik sebelum setiap sesi pengujian.</span>
       </div>
     </main>
   </div>
@@ -68,7 +52,6 @@
   <script src="assets/js/utils.js"></script>
   <script src="assets/js/layout.js"></script>
   <script>
-    const ICON = { owner: 'person-workspace', hrd: 'people', accounting: 'calculator', pegawai: 'person' };
     const $ = (id) => document.getElementById(id);
     let db = Store.get();
 
@@ -77,85 +60,69 @@
       location.href = `pages/${user.role}/dashboard.html`;
     }
 
-    // 4 level pengguna sesuai proposal: Owner, HRD, Accounting, Pegawai
-    const LEVEL = [
-      { role: 'owner', ket: 'Pengelolaan & persetujuan' },
-      { role: 'hrd', ket: 'Data pegawai' },
-      { role: 'accounting', ket: 'Penggajian dan Jurnal' },
-      { role: 'pegawai', ket: 'Informasi Penggajian' },
-    ];
-    const kartu = (attr, icon, judul, sub, extra) => `<div class="col-6">
-        <div class="card role-card h-100" tabindex="0" role="button" ${attr} ${extra || ''}>
-          <div class="card-body py-2 px-3 d-flex align-items-center gap-2">
-            <i class="bi bi-${icon} fs-5 text-primary"></i>
-            <div class="lh-sm flex-grow-1"><div class="fw-semibold small">${judul}</div><div class="text-muted" style="font-size:.75rem">${sub}</div></div>
-          </div></div></div>`;
-    const akunAktif = (role) => db.users.filter((u) => u.role === role && u.aktif);
-
-    // Level dengan satu akun langsung masuk; Pegawai atau level dengan beberapa akun membuka pilihan akun
-    function renderLevel() {
-      $('roleCards').innerHTML = LEVEL.map((l) => {
-        const akun = akunAktif(l.role);
-        return l.role !== 'pegawai' && akun.length === 1
-          ? kartu(`data-user="${akun[0].username}"`, ICON[l.role], Layout.ROLE_LABEL[l.role], l.ket)
-          : kartu(`data-level="${l.role}"`, ICON[l.role], Layout.ROLE_LABEL[l.role], l.ket + ' <i class="bi bi-chevron-down"></i>', 'aria-expanded="false" aria-controls="pilihAkun"');
-      }).join('');
-      bukaLevel(null);
-    }
-
-    let levelTerbuka = null;
-    function bukaLevel(role) {
-      levelTerbuka = role;
-      $('pilihAkun').classList.toggle('d-none', !role);
-      $('jarakBawah').classList.toggle('d-none', !!role);
-      document.querySelectorAll('[data-level]').forEach((el) => {
-        const buka = el.dataset.level === role;
-        el.setAttribute('aria-expanded', buka);
-        el.classList.toggle('border-primary', buka);
-        el.querySelector('.bi-chevron-down, .bi-chevron-up').className = 'bi bi-chevron-' + (buka ? 'up' : 'down');
-      });
-      if (!role) return;
-      $('judulAkun').textContent = `Masuk sebagai ${role === 'pegawai' ? 'pegawai' : Layout.ROLE_LABEL[role]}:`;
-      $('akunCards').innerHTML = akunAktif(role).map((u) => {
-        const p = u.pegawaiId && db.pegawai.find((x) => x.id === u.pegawaiId);
-        const nama = Fmt.esc(Store.namaUser(db, u).split(' ').slice(0, 3).join(' '));
-        return p
-          ? kartu(`data-user="${u.username}"`, p.status === 'tetap' ? 'person-badge' : 'person-walking', p.status === 'tetap' ? 'Pegawai Tetap' : 'Pegawai Freelance', `${nama} · ${u.username}`)
-          : kartu(`data-user="${u.username}"`, ICON[role], nama, u.username);
-      }).join('') || '<div class="col-12 small text-muted">Belum ada data · tidak ada akun aktif.</div>';
-      const pertama = document.querySelector('#akunCards .role-card');
-      if (pertama) pertama.focus();
-    }
-
-    function pilih(c) {
-      if (c.dataset.level) bukaLevel(levelTerbuka === c.dataset.level ? null : c.dataset.level);
-      else masuk(db.users.find((u) => u.username === c.dataset.user));
-    }
-    document.addEventListener('click', (e) => { const c = e.target.closest('.role-card'); if (c) pilih(c); });
-    document.addEventListener('keydown', (e) => {
-      const c = e.target.closest('.role-card');
-      if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pilih(c); }
+    $('togglePass').addEventListener('click', () => {
+      const inp = $('password');
+      const tampil = inp.type === 'password';
+      inp.type = tampil ? 'text' : 'password';
+      $('togglePass').innerHTML = `<i class="bi bi-eye${tampil ? '-slash' : ''}"></i>`;
+      $('togglePass').setAttribute('aria-label', tampil ? 'Sembunyikan password' : 'Tampilkan password');
     });
 
-    document.getElementById('loginForm').addEventListener('submit', (e) => {
+    $('loginForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const input = document.getElementById('username');
-      const user = db.users.find((u) => u.username === input.value.trim().toLowerCase());
-      if (!user || !user.aktif) {
-        $('errUsername').textContent = user ? 'Akun ini sudah dinonaktifkan. Hubungi Owner.' : 'Username tidak ditemukan. Gunakan salah satu akun demo di atas.';
-        input.classList.add('is-invalid');
+      const inpUser = $('username');
+      const inpPass = $('password');
+      const username = inpUser.value.trim().toLowerCase();
+      const password = inpPass.value;
+
+      inpUser.classList.remove('is-invalid');
+      inpPass.classList.remove('is-invalid');
+
+      if (!username) {
+        $('errUsername').textContent = 'Username wajib diisi.';
+        inpUser.classList.add('is-invalid');
+        inpUser.focus();
         return;
+      }
+      if (!password) {
+        $('errPassword').textContent = 'Password wajib diisi.';
+        inpPass.classList.add('is-invalid');
+        inpPass.focus();
+        return;
+      }
+
+      db = Store.get();
+      const user = db.users.find((u) => u.username === username);
+      if (!user || user.password !== password) {
+        $('errPassword').textContent = 'Username atau password salah.';
+        inpPass.classList.add('is-invalid');
+        inpPass.focus();
+        return;
+      }
+      if (!user.aktif) {
+        $('errUsername').textContent = 'Akun ini sudah dinonaktifkan. Hubungi Owner.';
+        inpUser.classList.add('is-invalid');
+        inpUser.focus();
+        return;
+      }
+      if (user.role === 'pegawai') {
+        const peg = db.pegawai.find((p) => p.id === user.pegawaiId);
+        if (!peg || !peg.aktif) {
+          $('errUsername').textContent = 'Data pegawai untuk akun ini nonaktif. Hubungi HRD.';
+          inpUser.classList.add('is-invalid');
+          inpUser.focus();
+          return;
+        }
       }
       masuk(user);
     });
-    document.getElementById('username').addEventListener('input', (e) => e.target.classList.remove('is-invalid'));
+    $('username').addEventListener('input', (e) => e.target.classList.remove('is-invalid'));
+    $('password').addEventListener('input', (e) => e.target.classList.remove('is-invalid'));
 
-    document.getElementById('btnReset').addEventListener('click', async () => {
+    $('btnReset').addEventListener('click', async () => {
       const ok = await UI.confirm({ title: 'Reset data demo?', body: 'Semua perubahan (pegawai, absensi, user, job, pengajuan, pembayaran, jurnal) akan dikembalikan ke data awal.', okText: 'Reset', okClass: 'btn-danger' });
-      if (ok) { db = Store.reset(); renderLevel(); UI.toast('Data demo dikembalikan ke kondisi awal'); }
+      if (ok) { db = Store.reset(); $('loginForm').reset(); UI.toast('Data demo dikembalikan ke kondisi awal'); }
     });
-
-    renderLevel();
   </script>
 </body>
 </html>

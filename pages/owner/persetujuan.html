@@ -16,6 +16,10 @@
       <header id="topbar"></header>
       <div class="app-content">
 
+        <div class="card mb-3">
+          <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center gap-3" id="ttdBanner"></div>
+        </div>
+
         <div class="row g-3">
           <!-- Daftar pengajuan -->
           <div class="col-12">
@@ -48,7 +52,6 @@
               <div class="px-3 py-2 border-bottom bg-body-tertiary d-flex flex-wrap gap-2 d-none" id="aksi">
                 <button class="btn btn-primary" id="btnSetujui"><i class="bi bi-check2-circle me-1"></i>Setujui</button>
                 <button class="btn btn-outline-danger" id="btnTolak"><i class="bi bi-x-circle me-1"></i>Tolak</button>
-                <span class="small text-muted ms-auto align-self-center"><i class="bi bi-info-circle me-1"></i>Owner tidak dapat mengubah perhitungan.</span>
               </div>
               <div class="card-body" id="detail"></div>
             </div>
@@ -230,6 +233,23 @@
       UI.toast(`${x.id} ditolak · catatan dikirim ke Accounting`, 'danger');
     });
 
+    function renderTtdBanner() {
+      db = Store.get();
+      const ttd = db.ttdOwner;
+      $('ttdBanner').innerHTML = ttd && ttd.gambar
+        ? `<div class="d-flex align-items-center gap-3 flex-grow-1">
+             <img src="${ttd.gambar}" alt="Tanda tangan Owner" style="max-height:36px;max-width:110px;object-fit:contain" class="border rounded bg-white px-2 py-1">
+             <div class="small"><div class="fw-semibold">Tanda tangan Owner terpasang</div>
+               <div class="text-muted">Diperbarui ${Fmt.tanggal(ttd.tanggal)}</div></div>
+           </div>
+           <button type="button" class="btn btn-sm btn-outline-primary" id="btnAturTtd"><i class="bi bi-pen me-1"></i>Ubah / Hapus TTD</button>`
+        : `<div class="small flex-grow-1"><i class="bi bi-pen text-primary me-2"></i><b>Tanda Tangan Owner:</b> Belum diunggah</div>
+           <button type="button" class="btn btn-sm btn-primary" id="btnAturTtd"><i class="bi bi-upload me-1"></i>Upload Tanda Tangan</button>`;
+      $('btnAturTtd').addEventListener('click', () => UI.modalTtdOwner(renderTtdBanner));
+    }
+    window.addEventListener('wmc:ttd-updated', renderTtdBanner);
+
+    renderTtdBanner();
     render();
   </script>
 </body>

@@ -46,7 +46,9 @@
       try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) { return null; }
     },
     login(user) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      const sesi = Object.assign({}, user);
+      delete sesi.password;
+      localStorage.setItem(SESSION_KEY, JSON.stringify(sesi));
     },
     logout() {
       localStorage.removeItem(SESSION_KEY);
@@ -60,7 +62,12 @@
       const db = Store.get();
       const akun = db.users.find((u) => u.username === sesi.username);
       if (!akun || !akun.aktif) { Layout.logout(); return; }
+      if (akun.role === 'pegawai') {
+        const peg = db.pegawai.find((p) => p.id === akun.pegawaiId);
+        if (!peg || !peg.aktif) { Layout.logout(); return; }
+      }
       const s = Object.assign({}, akun, { nama: Store.namaUser(db, akun) });
+      delete s.password;
       Layout.login(s);
       if (s.role !== opt.role) { location.href = `../${s.role}/dashboard.html`; return; }
 
@@ -100,9 +107,12 @@
             <span class="d-block text-muted" style="font-size:.75rem">${ROLE_LABEL[s.role]}</span></span>
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
+            ${s.role === 'owner' || s.role === 'accounting' ? `<li><button class="dropdown-item" id="btnTtdPeran"><i class="bi bi-pen me-2"></i>Tanda Tangan ${ROLE_LABEL[s.role]}</button></li><li><hr class="dropdown-divider"></li>` : ''}
             <li><button class="dropdown-item" id="btnLogout"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
           </ul>
         </div>`;
+      const btnTtd = document.getElementById('btnTtdPeran');
+      if (btnTtd) btnTtd.addEventListener('click', () => UI.modalTtd(s.role));
       document.getElementById('btnLogout').addEventListener('click', Layout.logout);
       return s;
     },

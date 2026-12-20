@@ -9,15 +9,15 @@ Prototype antarmuka website (HTML, CSS, JS, Bootstrap 5) dengan data dummy.
 3. Perlu internet karena Bootstrap dimuat dari CDN.
 
 ## Akun demo
-| Peran | Username |
-|---|---|
-| Owner | `owner` |
-| HRD | `hrd` |
-| Accounting | `accounting` |
-| Pegawai tetap | `pegawai` |
-| Pegawai freelance | `freelance` |
+| Peran | Username | Password |
+|---|---|---|
+| Owner | `owner` | `owner123` |
+| HRD | `hrd` | `hrd123` |
+| Accounting | `accounting` | `accounting123` |
+| Pegawai tetap | `pegawai` | `pegawai123` |
+| Pegawai freelance | `freelance` | `freelance123` |
 
-Tanpa password (login simulasi). Owner dapat menambah akun lain di menu **Data User**. Klik **Reset Data Demo** di halaman login untuk mengembalikan data awal.
+Login menggunakan username dan password masing-masing akun. Owner dapat menambah atau mengubah user beserta passwordnya di menu **Data User**, serta mengunggah tanda tangan di menu **Persetujuan Pembayaran** / dropdown akun **Tanda Tangan Owner**. Klik **Reset Data Demo** di halaman login untuk mengembalikan data awal.
 
 ## Melanjutkan dengan Claude Code
 Buka terminal di folder ini, jalankan `claude`, lalu ketik misalnya:

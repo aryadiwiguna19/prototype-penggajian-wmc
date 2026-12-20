@@ -16,11 +16,6 @@
       <header id="topbar"></header>
       <div class="app-content">
 
-        <div class="alert alert-light border small d-flex gap-2 mb-3">
-          <i class="bi bi-info-circle text-primary"></i>
-          <div>Setiap user memiliki satu role yang menentukan menu yang dapat dibuka. Akun tidak dihapus, hanya <b>dinonaktifkan</b>, agar riwayat pengajuan tetap dapat ditelusuri.</div>
-        </div>
-
         <div class="card">
           <div class="card-header d-flex flex-wrap align-items-center gap-2">
             <span><i class="bi bi-person-gear me-2"></i>Daftar User</span>
@@ -68,19 +63,16 @@
             <label class="form-label" for="fUsername">Username</label>
             <input class="form-control" id="fUsername" maxlength="20" autocomplete="off" placeholder="mis. ayu.lestari">
             <div class="invalid-feedback" id="errUsername"></div>
-            <div class="locked-hint mt-1 d-none" id="hintUsername"><i class="bi bi-lock me-1"></i>Username tidak dapat diubah karena tercatat di riwayat pengajuan.</div>
           </div>
           <div class="mb-3">
             <label class="form-label" for="fRole">Role</label>
             <select class="form-select" id="fRole"></select>
             <div class="invalid-feedback">Pilih role.</div>
-            <div class="locked-hint mt-1 d-none" id="hintRole"><i class="bi bi-lock me-1"></i>Anda tidak dapat mengubah role akun sendiri.</div>
           </div>
           <div class="mb-3 d-none" id="wrapPegawai">
             <label class="form-label" for="fPegawai">Pegawai terkait</label>
             <select class="form-select" id="fPegawai"></select>
             <div class="invalid-feedback">Pilih pegawai yang memakai akun ini.</div>
-            <div class="form-text">Hanya pegawai aktif dari data HRD yang belum memiliki akun.</div>
           </div>
           <div class="mb-3" id="wrapNama">
             <label class="form-label" for="fNama">Nama</label>
@@ -89,7 +81,12 @@
           </div>
           <div>
             <label class="form-label" for="fPassword">Password</label>
-            <input class="form-control" id="fPassword" type="password" placeholder="Tidak diperlukan pada prototype" disabled>
+            <div class="input-group has-validation">
+              <input class="form-control" id="fPassword" type="password" maxlength="40" autocomplete="new-password" placeholder="Minimal 4 karakter">
+              <button class="btn btn-outline-secondary" type="button" id="toggleFormPass" aria-label="Tampilkan password"><i class="bi bi-eye"></i></button>
+              <div class="invalid-feedback" id="errPassword">Password minimal 4 karakter.</div>
+            </div>
+            <div class="form-text d-none" id="hintPassword">Kosongkan jika tidak ingin mengubah password.</div>
           </div>
         </div>
         <div class="modal-footer">
@@ -161,22 +158,32 @@
       $('formTitle').textContent = u ? 'Ubah User' : 'Tambah User';
       $('fUsername').value = u ? u.username : '';
       $('fUsername').disabled = !!u;
-      $('hintUsername').classList.toggle('d-none', !u);
       $('fRole').innerHTML = '<option value="">— Pilih role —</option>' + opsiRole;
       $('fRole').value = u ? u.role : '';
       $('fRole').disabled = sendiri;
-      $('hintRole').classList.toggle('d-none', !sendiri);
       // Pegawai yang belum punya akun (+ pegawai milik akun ini sendiri)
       const bebas = db.pegawai.filter((p) => (u && p.id === u.pegawaiId) || (p.aktif && !db.users.some((x) => x.pegawaiId === p.id)));
       const opsi = (st) => bebas.filter((p) => p.status === st).map((p) => `<option value="${p.id}">${Fmt.esc(p.nama)} · ${Fmt.esc(p.jabatan)}</option>`).join('');
       $('fPegawai').innerHTML = `<option value="">— Pilih pegawai —</option><optgroup label="Pegawai tetap">${opsi('tetap')}</optgroup><optgroup label="Pegawai freelance">${opsi('freelance')}</optgroup>`;
       $('fPegawai').value = u && u.pegawaiId ? u.pegawaiId : '';
       $('fNama').value = u ? u.nama : '';
+      $('fPassword').value = '';
+      $('fPassword').type = 'password';
+      $('toggleFormPass').innerHTML = '<i class="bi bi-eye"></i>';
+      $('fPassword').placeholder = u ? 'Kosongkan jika tidak ingin mengubah' : 'Minimal 4 karakter';
+      $('hintPassword').classList.toggle('d-none', !u);
       aturRole();
       formModal.show();
     }
     $('fRole').addEventListener('change', aturRole);
     $('fUsername').addEventListener('input', () => { $('fUsername').value = $('fUsername').value.toLowerCase().replace(/\s/g, ''); });
+    $('fPassword').addEventListener('input', () => $('fPassword').classList.remove('is-invalid'));
+    $('toggleFormPass').addEventListener('click', () => {
+      const inp = $('fPassword');
+      const tampil = inp.type === 'password';
+      inp.type = tampil ? 'text' : 'password';
+      $('toggleFormPass').innerHTML = `<i class="bi bi-eye${tampil ? '-slash' : ''}"></i>`;
+    });
     $('btnTambah').addEventListener('click', () => bukaForm());
 
     $('form').addEventListener('submit', (e) => {
@@ -184,13 +191,17 @@
       const username = $('fUsername').value.trim();
       const role = $('fRole').value;
       const peg = role === 'pegawai';
+      const pass = $('fPassword').value;
       const dipakai = db.users.some((u) => u.username === username && u.id !== editId);
       $('errUsername').textContent = dipakai ? 'Username ini sudah dipakai.' : 'Username 3–20 karakter: huruf kecil, angka, titik, atau garis bawah.';
+      const passOk = editId ? (!pass || pass.length >= 4) : pass.length >= 4;
+      $('errPassword').textContent = !editId && !pass ? 'Password wajib diisi (minimal 4 karakter).' : 'Password minimal 4 karakter.';
       const cek = [
         ['fUsername', !!editId || (/^[a-z0-9._]{3,20}$/.test(username) && !dipakai)],
         ['fRole', !!role],
         ['fPegawai', !peg || !!$('fPegawai').value],
         ['fNama', peg || $('fNama').value.trim().length >= 3],
+        ['fPassword', passOk],
       ];
       cek.forEach(([id, ok]) => $(id).classList.toggle('is-invalid', !ok));
       const salah = cek.find(([, ok]) => !ok);
@@ -201,6 +212,7 @@
         pegawaiId: peg ? $('fPegawai').value : null,
         nama: peg ? pegawai($('fPegawai').value).nama : $('fNama').value.trim().replace(/\s+/g, ' '),
       };
+      if (pass) data.password = pass;
       let u;
       if (editId) {
         u = Object.assign(db.users.find((x) => x.id === editId), data);

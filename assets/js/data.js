@@ -70,11 +70,11 @@
   ];
 
   const users = [
-    { id: 'U001', username: 'owner', nama: 'I Made Wira Santika', role: 'owner', pegawaiId: null, aktif: true },
-    { id: 'U002', username: 'hrd', nama: 'Ni Luh Ayu Pradnyani', role: 'hrd', pegawaiId: null, aktif: true },
-    { id: 'U003', username: 'accounting', nama: 'Kadek Dewi Anggreni', role: 'accounting', pegawaiId: null, aktif: true },
-    { id: 'U004', username: 'pegawai', nama: 'I Putu Gede Arsana', role: 'pegawai', pegawaiId: 'P002', aktif: true },
-    { id: 'U005', username: 'freelance', nama: 'Ni Luh Putu Sari', role: 'pegawai', pegawaiId: 'F001', aktif: true },
+    { id: 'U001', username: 'owner', password: 'owner123', nama: 'I Made Wira Santika', role: 'owner', pegawaiId: null, aktif: true },
+    { id: 'U002', username: 'hrd', password: 'hrd123', nama: 'Ni Luh Ayu Pradnyani', role: 'hrd', pegawaiId: null, aktif: true },
+    { id: 'U003', username: 'accounting', password: 'accounting123', nama: 'Kadek Dewi Anggreni', role: 'accounting', pegawaiId: null, aktif: true },
+    { id: 'U004', username: 'pegawai', password: 'pegawai123', nama: 'I Putu Gede Arsana', role: 'pegawai', pegawaiId: 'P002', aktif: true },
+    { id: 'U005', username: 'freelance', password: 'freelance123', nama: 'Ni Luh Putu Sari', role: 'pegawai', pegawaiId: 'F001', aktif: true },
   ];
 
   // ---- Job freelance: [id, tanggal, pegawaiId, jenisId, lokasi]
@@ -256,9 +256,11 @@
   });
 
   window.SEED = {
-    versi: 2,
+    versi: 4,
     perusahaan: { nama: 'CV Wira Medical Care', alamat: 'Jl. Palapa XIV No. 2, Sesetan, Denpasar Selatan' },
     periodeAktif: '2026-11',
+    ttdOwner: null,
+    ttdAccounting: null,
     akun, posisiFreelance, pegawai, komponenGaji, jenisPekerjaan, tarif, users,
     jobFreelance, pengajuan, jurnal, ringkasanHistoris, absensi,
     counters: { JOB: 27, PG: 3, JU: 2, TR: 11, JP: 8, P: 5, F: 10, U: 5, ABS: absensi.length },

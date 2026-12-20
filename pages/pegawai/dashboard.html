@@ -53,6 +53,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="../../assets/js/data.js"></script>
   <script src="../../assets/js/store.js"></script>
   <script src="../../assets/js/utils.js"></script>
@@ -67,7 +68,7 @@
     const freelance = saya.status === 'freelance';
 
     $('sapaan').textContent = `Halo, ${saya.nama.split(' ').slice(0, 3).join(' ')}`;
-    $('subSapaan').textContent = `${freelance ? 'Pegawai freelance' : 'Pegawai tetap'} · ${saya.jabatan}. Halaman ini hanya menampilkan data milik Anda.`;
+    $('subSapaan').textContent = `${freelance ? 'Pegawai freelance' : 'Pegawai tetap'} · ${saya.jabatan}`;
     $('judulPeriode').textContent = Fmt.periode(periode);
 
     // ---------- Kartu ----------
@@ -80,7 +81,10 @@
     const kartu = [
       ['Pembayaran Terakhir', terakhir ? Fmt.rupiah(terakhir.detail.total) : '-',
         terakhir ? `${Fmt.periode(terakhir.pengajuan.periode)} · dibayar ${Fmt.tanggal(terakhir.pengajuan.pembayaran.tanggal)}
-          <a class="d-block mt-1" href="riwayat.html?id=${terakhir.pengajuan.id}"><i class="bi bi-file-earmark-text me-1"></i>Lihat slip</a>` : 'Belum ada pembayaran',
+          <div class="d-flex flex-wrap gap-3 mt-1">
+            <a href="riwayat.html?id=${terakhir.pengajuan.id}"><i class="bi bi-file-earmark-text me-1"></i>Lihat slip</a>
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-unduh="${terakhir.pengajuan.id}"><i class="bi bi-download me-1"></i>Unduh PDF</button>
+          </div>` : 'Belum ada pembayaran',
         'wallet2', 'success'],
       [`Total Diterima Tahun ${tahun}`, Fmt.rupiah(tahunIni.reduce((s, x) => s + x.detail.total, 0)),
         `${tahunIni.length} pembayaran sejak sistem digunakan · <a href="riwayat.html">riwayat</a>`, 'graph-up-arrow', 'primary'],
@@ -115,7 +119,7 @@
           <span class="langkah-dot">${i < tahap || tahap === 3 ? '<i class="bi bi-check-lg"></i>' : i + 1}</span>
           <span class="langkah-label">${l}</span></li>`).join('')}</ol>
       <div class="small"><i class="bi bi-info-circle me-1 text-primary"></i>${ket}
-        ${tahap === 3 ? ` <a href="riwayat.html?id=${pg.id}">Lihat slip</a>` : ''}</div>`;
+        ${tahap === 3 ? ` <a href="riwayat.html?id=${pg.id}">Lihat slip</a> <button type="button" class="btn btn-sm btn-primary ms-2 py-0 px-2" data-unduh="${pg.id}"><i class="bi bi-download me-1"></i>Unduh PDF</button>` : ''}</div>`;
 
     // ---------- Rincian: job bulan ini (freelance) / komponen gaji (tetap) ----------
     if (freelance) {
@@ -136,8 +140,7 @@
         ['Gaji pokok', k.gajiPokok], ['Tunjangan makan', k.tunjanganMakan], ['Tunjangan transport', k.tunjanganTransport],
       ].map(([l, v]) => `<tr><td>${l}</td><td class="num">${Fmt.rupiah(v)}</td></tr>`).join('') : UI.emptyRow(2);
       $('tfootRincian').innerHTML = k ? `<tr class="table-light fw-semibold"><td>Total sebelum lembur dan potongan</td>
-        <td class="num">${Fmt.rupiah(Store.totalKomponen(k))}</td></tr>
-        <tr><td colspan="2" class="small text-muted">Lembur dan potongan kasbon (bila ada) dihitung Accounting setiap periode dan tampil di slip.</td></tr>` : '';
+        <td class="num">${Fmt.rupiah(Store.totalKomponen(k))}</td></tr>` : '';
     }
 
     // ---------- Profil ----------
@@ -151,8 +154,16 @@
       ${baris(freelance ? 'Posisi' : 'Jabatan', Fmt.esc(saya.jabatan))}
       ${baris('Tanggal masuk', Fmt.tanggal(saya.tanggalMasuk))}
       ${baris('No. HP', saya.noHp)}
-      ${baris('Rekening', `${Fmt.esc(saya.bank)} ${Fmt.rekening(saya.noRekening)}`)}
-      <div class="small text-muted mt-3"><i class="bi bi-info-circle me-1"></i>Bila ada data yang tidak sesuai, hubungi HRD.</div>`;
+      ${baris('Rekening', `${Fmt.esc(saya.bank)} ${Fmt.rekening(saya.noRekening)}`)}`;
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-unduh]');
+      if (!btn) return;
+      const x = bayar.find((y) => y.pengajuan.id === btn.dataset.unduh);
+      if (!x) return;
+      UI.downloadSlipPdf(db, x.pengajuan, x.detail);
+      UI.toast(`Slip ${Fmt.periode(x.pengajuan.periode)} diunduh`);
+    });
   </script>
 </body>
 </html>

@@ -115,11 +115,10 @@
       let alert = '';
       if (m === 'kosong') {
         alert = detail.length
-          ? `<div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i>Sistem mengelompokkan <b>${baru.length} job berstatus Tercatat</b> pada ${Fmt.periode(periodeDipilih())} per pegawai. Tarif tiap job berasal dari master tarif Owner. Simpan sebagai draft atau langsung ajukan ke Owner.</div>`
+          ? ''
           : `<div class="alert alert-light border small"><i class="bi bi-inbox me-1"></i>Tidak ada job berstatus Tercatat pada ${Fmt.periode(periodeDipilih())}. <a href="job-freelance.html">Catat job freelance</a> terlebih dahulu.</div>`;
       } else if (m === 'draft') {
-        if (p.catatanOwner) alert += `<div class="alert alert-warning small"><i class="bi bi-arrow-repeat me-1"></i>Sedang diperbaiki setelah ditolak. Catatan Owner: <b>${Fmt.esc(p.catatanOwner)}</b><br>Keluarkan job yang salah lewat rincian pegawai; job yang dikeluarkan kembali berstatus <b>Tercatat</b> dan dapat dihapus/dicatat ulang.</div>`;
-        alert += `<div class="alert alert-light border small"><i class="bi bi-pencil-square me-1"></i>Draft ${p.id} belum diajukan. Buka rincian pegawai untuk memeriksa atau mengeluarkan job.</div>`;
+        if (p.catatanOwner) alert += `<div class="alert alert-warning small"><i class="bi bi-arrow-repeat me-1"></i>Sedang diperbaiki setelah ditolak. Catatan Owner: <b>${Fmt.esc(p.catatanOwner)}</b></div>`;
       } else if (m === 'ditolak') {
         alert = `<div class="alert alert-danger d-flex flex-wrap align-items-center gap-2"><i class="bi bi-x-octagon"></i>
           <div class="flex-grow-1">Pengajuan <b>${p.id}</b> ditolak Owner. Catatan: <b>${Fmt.esc(p.catatanOwner || '-')}</b></div>

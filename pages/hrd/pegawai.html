@@ -81,12 +81,10 @@
                 <input type="radio" class="btn-check" name="fStatus" id="stFree" value="freelance">
                 <label class="btn btn-outline-primary" for="stFree"><i class="bi bi-person-walking me-1"></i>Freelance</label>
               </div>
-              <div class="locked-hint mt-1 d-none" id="hintStatus"><i class="bi bi-lock me-1"></i>Status tidak dapat diubah. Pegawai yang pindah status didaftarkan sebagai data baru agar riwayat pembayaran tetap utuh.</div>
             </div>
             <div class="col-md-6">
               <label class="form-label" for="fNip">NIP</label>
               <input class="form-control locked" id="fNip" readonly tabindex="-1">
-              <div class="locked-hint mt-1"><i class="bi bi-lock me-1"></i>Dibuat otomatis oleh sistem.</div>
             </div>
             <div class="col-md-6">
               <label class="form-label" for="fNama">Nama lengkap</label>
@@ -98,7 +96,6 @@
               <input class="form-control" id="fJabatanTeks" maxlength="40" placeholder="mis. Staf Administrasi">
               <select class="form-select d-none" id="fPosisi"></select>
               <div class="invalid-feedback" id="errJabatan">Jabatan wajib diisi.</div>
-              <div class="form-text d-none" id="hintPosisi">Posisi menentukan tarif job freelance (jenis pekerjaan × posisi).</div>
             </div>
             <div class="col-md-6">
               <label class="form-label" for="fHp">No. HP</label>
@@ -219,7 +216,6 @@
       const free = status === 'freelance';
       $('fJabatanTeks').classList.toggle('d-none', free);
       $('fPosisi').classList.toggle('d-none', !free);
-      $('hintPosisi').classList.toggle('d-none', !free);
       $('lblJabatan').textContent = free ? 'Posisi' : 'Jabatan';
       $('lblJabatan').htmlFor = free ? 'fPosisi' : 'fJabatanTeks';
       $('errJabatan').textContent = free ? 'Pilih posisi.' : 'Jabatan wajib diisi.';
@@ -243,7 +239,6 @@
       const st = p ? p.status : status;
       document.querySelector(`input[name="fStatus"][value="${st}"]`).checked = true;
       document.querySelectorAll('input[name="fStatus"]').forEach((r) => { r.disabled = !!p; });
-      $('hintStatus').classList.toggle('d-none', !p);
       $('formTitle').textContent = p ? 'Ubah Data Pegawai' : `Tambah Pegawai ${st === 'tetap' ? 'Tetap' : 'Freelance'}`;
       $('fNip').value = p ? p.nip : nipBerikut(st);
       aturJabatan(st, p && p.jabatan);

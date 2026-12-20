@@ -19,10 +19,10 @@
         <div class="card">
           <div class="card-header d-flex flex-wrap align-items-center gap-2">
             <span><i class="bi bi-receipt me-2"></i>Riwayat Pembayaran Saya</span>
-            <select class="form-select form-select-sm ms-auto" id="filterTahun" aria-label="Tahun" style="width:auto"></select>
-          </div>
-          <div class="card-body py-2 small text-muted border-bottom">
-            <i class="bi bi-shield-lock me-1"></i>Hanya menampilkan pembayaran milik Anda yang sudah <b>dibayar</b>. Klik <b>Lihat slip</b> untuk rincian dan cetak.
+            <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
+              <select class="form-select form-select-sm" id="filterTahun" aria-label="Tahun" style="width:auto"></select>
+              <button class="btn btn-sm btn-primary" id="btnUnduhRekap" type="button"><i class="bi bi-file-earmark-arrow-down me-1"></i>Unduh Rekap PDF</button>
+            </div>
           </div>
           <!-- Tampilan HP: daftar kartu -->
           <div class="list-group list-group-flush d-md-none" id="daftarHp"></div>
@@ -49,13 +49,15 @@
       <div class="modal-body" id="slipBody"></div>
       <div class="modal-footer">
         <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
-        <button type="button" class="btn btn-primary" id="btnCetak"><i class="bi bi-printer me-1"></i>Cetak Slip</button>
+        <button type="button" class="btn btn-outline-primary" id="btnCetak"><i class="bi bi-printer me-1"></i>Cetak</button>
+        <button type="button" class="btn btn-primary" id="btnUnduhModal"><i class="bi bi-download me-1"></i>Unduh PDF</button>
       </div>
     </div></div>
   </div>
   <div id="printArea"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="../../assets/js/data.js"></script>
   <script src="../../assets/js/store.js"></script>
   <script src="../../assets/js/utils.js"></script>
@@ -65,6 +67,7 @@
 
     const $ = (id) => document.getElementById(id);
     const db = Store.get();
+    const saya = db.pegawai.find((p) => p.id === sesi.pegawaiId) || { id: sesi.pegawaiId, nama: sesi.nama, nip: '-', jabatan: '-', status: 'tetap' };
     // Hanya data milik pegawai yang login
     const semua = Store.pembayaranPegawai(db, sesi.pegawaiId);
     const slipModal = bootstrap.Modal.getOrCreateInstance($('slipModal'));
@@ -73,9 +76,15 @@
     const tahunList = Array.from(new Set(semua.map((x) => x.pengajuan.periode.slice(0, 4)).concat(db.periodeAktif.slice(0, 4)))).sort().reverse();
     $('filterTahun').innerHTML = tahunList.map((t) => `<option value="${t}">Tahun ${t}</option>`).join('') + '<option value="">Semua tahun</option>';
 
+    function daftarTampil() {
+      const th = $('filterTahun').value;
+      return semua.filter((x) => !th || x.pengajuan.periode.startsWith(th));
+    }
+
     function render() {
       const th = $('filterTahun').value;
-      const list = semua.filter((x) => !th || x.pengajuan.periode.startsWith(th));
+      const list = daftarTampil();
+      $('btnUnduhRekap').disabled = !list.length;
       $('tbody').innerHTML = list.length ? list.map(({ pengajuan: p, detail: d }) => `<tr>
         <td class="fw-medium">${Fmt.periode(p.periode)}</td>
         <td>${UI.jenisPengajuan(p.jenis)}${p.jenis === 'freelance' ? `<div class="small text-muted">${d.jumlahJob} job</div>` : ''}</td>
@@ -83,17 +92,26 @@
         <td>${p.pembayaran.akunKas === '1-101' ? 'Tunai' : 'Transfer bank'}</td>
         <td class="small">${Fmt.esc(p.pembayaran.noBukti)}</td>
         <td class="num fw-semibold">${Fmt.rupiah(d.total)}</td>
-        <td class="text-end"><button class="btn btn-sm btn-outline-primary text-nowrap" data-slip="${p.id}"><i class="bi bi-file-earmark-text me-1"></i>Lihat slip</button></td>
+        <td class="text-end text-nowrap">
+          <button class="btn btn-sm btn-outline-primary me-1" data-slip="${p.id}" title="Lihat rincian"><i class="bi bi-eye me-1"></i>Lihat</button>
+          <button class="btn btn-sm btn-primary" data-unduh="${p.id}" title="Unduh slip PDF"><i class="bi bi-download me-1"></i>Unduh PDF</button>
+        </td>
       </tr>`).join('') : UI.emptyRow(7, 'Belum ada data · belum ada pembayaran yang dibayarkan');
       $('daftarHp').innerHTML = (list.length ? list.map(({ pengajuan: p, detail: d }) => `
-        <button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3" data-slip="${p.id}">
-          <span class="flex-grow-1">
-            <span class="d-block fw-semibold">${Fmt.periode(p.periode)}</span>
-            <span class="d-block small text-muted">${UI.jenisPengajuan(p.jenis)}${p.jenis === 'freelance' ? ` · ${d.jumlahJob} job` : ''}</span>
-            <span class="d-block small text-muted">Dibayar ${Fmt.tanggal(p.pembayaran.tanggal)} · ${p.pembayaran.akunKas === '1-101' ? 'Tunai' : 'Transfer bank'}</span>
-          </span>
-          <span class="text-end"><span class="d-block fw-bold">${Fmt.rupiah(d.total)}</span><span class="small text-primary">Lihat slip <i class="bi bi-chevron-right"></i></span></span>
-        </button>`).join('') : '<div class="list-group-item text-center text-muted py-4"><i class="bi bi-inbox me-1"></i>Belum ada data · belum ada pembayaran yang dibayarkan</div>')
+        <div class="list-group-item py-3">
+          <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+            <div>
+              <div class="fw-semibold">${Fmt.periode(p.periode)}</div>
+              <div class="small text-muted">${UI.jenisPengajuan(p.jenis)}${p.jenis === 'freelance' ? ` · ${d.jumlahJob} job` : ''}</div>
+              <div class="small text-muted">Dibayar ${Fmt.tanggal(p.pembayaran.tanggal)} · ${p.pembayaran.akunKas === '1-101' ? 'Tunai' : 'Transfer bank'}</div>
+            </div>
+            <div class="fw-bold text-nowrap">${Fmt.rupiah(d.total)}</div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary flex-fill" data-slip="${p.id}"><i class="bi bi-eye me-1"></i>Lihat</button>
+            <button type="button" class="btn btn-sm btn-primary flex-fill" data-unduh="${p.id}"><i class="bi bi-download me-1"></i>Unduh PDF</button>
+          </div>
+        </div>`).join('') : '<div class="list-group-item text-center text-muted py-4"><i class="bi bi-inbox me-1"></i>Belum ada data · belum ada pembayaran yang dibayarkan</div>')
         + (list.length ? `<div class="list-group-item d-flex justify-content-between bg-light fw-semibold"><span>Total diterima${th ? ' ' + th : ''}</span><span>${Fmt.rupiah(list.reduce((s, x) => s + x.detail.total, 0))}</span></div>` : '');
       $('tfoot').innerHTML = list.length ? `<tr class="table-light fw-semibold"><td colspan="5">Total diterima${th ? ' tahun ' + th : ''} (${list.length} pembayaran)</td>
         <td class="num">${Fmt.rupiah(list.reduce((s, x) => s + x.detail.total, 0))}</td><td></td></tr>` : '';
@@ -111,6 +129,13 @@
       slipModal.show();
     }
 
+    function unduhSlip(id) {
+      const x = semua.find((y) => y.pengajuan.id === id);
+      if (!x) { UI.toast('Slip tidak ditemukan atau bukan milik Anda', 'danger'); return; }
+      UI.downloadSlipPdf(db, x.pengajuan, x.detail);
+      UI.toast(`Slip ${Fmt.periode(x.pengajuan.periode)} diunduh`);
+    }
+
     // Cetak: hanya slip yang dicetak (lihat @media print body.cetak-slip)
     $('btnCetak').addEventListener('click', () => {
       if (!slipAktif) return;
@@ -119,17 +144,30 @@
       document.body.classList.add('cetak-slip');
       window.print();
     });
+    $('btnUnduhModal').addEventListener('click', () => { if (slipAktif) unduhSlip(slipAktif.pengajuan.id); });
+    $('btnUnduhRekap').addEventListener('click', () => {
+      const list = daftarTampil();
+      if (!list.length) return;
+      UI.downloadRekapPegawaiPdf(db, saya, list, $('filterTahun').value);
+      UI.toast('Rekap pembayaran PDF berhasil diunduh');
+    });
     window.addEventListener('afterprint', () => document.body.classList.remove('cetak-slip'));
 
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-slip]');
       if (b) bukaSlip(b.dataset.slip);
+      const u = e.target.closest('[data-unduh]');
+      if (u) unduhSlip(u.dataset.unduh);
     });
     $('filterTahun').addEventListener('change', render);
 
     render();
-    const qid = new URLSearchParams(location.search).get('id');
-    if (qid) bukaSlip(qid);
+    const qs = new URLSearchParams(location.search);
+    const qid = qs.get('id');
+    if (qid) {
+      if (qs.get('unduh') === '1') unduhSlip(qid);
+      else bukaSlip(qid);
+    }
   </script>
 </body>
 </html>

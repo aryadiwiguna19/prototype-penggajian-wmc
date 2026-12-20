@@ -127,6 +127,13 @@ body { background: var(--wmc-bg); font-size: .925rem; }
 .slip-table > :not(caption) > * > * { padding: .4rem .5rem; }
 .slip-sub td { font-weight: 600; color: var(--wmc-primary-dark); background: #f4f8f5 !important; font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
 .slip-total { margin-top: .75rem; padding: .75rem 1rem; border-radius: 10px; background: #ecfdf1; border: 1px solid #c6efd3; }
+.slip-ttd { display: flex; justify-content: flex-end; margin-top: 1.25rem; }
+.slip-ttd-box { text-align: center; min-width: 220px; }
+.slip-ttd-dual { margin-top: 1.25rem; }
+.slip-ttd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; text-align: center; }
+.slip-ttd-line { border-bottom: 1px solid #8a9990; height: 56px; display: flex; align-items: center; justify-content: center; margin: .35rem auto .4rem; max-width: 210px; }
+.slip-ttd-svg { height: 56px; display: flex; align-items: center; justify-content: center; margin: .25rem 0; }
+.slip-ttd-img { max-width: 180px; max-height: 52px; object-fit: contain; }
 #printArea { display: none; }
 
 /* Rekap penggajian satu periode (laporan Owner) */
@@ -184,7 +191,7 @@ body { background: var(--wmc-bg); font-size: .925rem; }
 
 /* ----- Login ----- */
 .login-wrap { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
-.login-side { background: linear-gradient(155deg, #166534 0%, #15803d 50%, #22a352 100%); color: #f0fdf4; padding: 3rem; display: flex; flex-direction: column; justify-content: space-between; }
+.login-side { background: linear-gradient(155deg, #166534 0%, #15803d 50%, #22a352 100%); color: #f0fdf4; padding: 3rem; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
 .login-main { display: flex; align-items: center; justify-content: center; padding: 2rem; }
 .role-card { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .role-card:hover, .role-card:focus-visible { border-color: var(--wmc-primary); box-shadow: 0 0 0 3px rgba(92,255,122,.3); outline: none; }

@@ -38,7 +38,7 @@
               <input class="form-check-input" type="checkbox" role="switch" id="hanyaDibayar">
               <label class="form-check-label small" for="hanyaDibayar">Hanya yang sudah dibayar</label>
             </div>
-            <button class="btn btn-sm btn-outline-primary" id="btnCetak"><i class="bi bi-printer me-1"></i>Cetak</button>
+            <button class="btn btn-sm btn-primary" id="btnUnduhPdf" type="button"><i class="bi bi-download me-1"></i>Unduh PDF</button>
           </div>
         </div>
 
@@ -92,6 +92,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="../../assets/js/data.js"></script>
   <script src="../../assets/js/store.js"></script>
   <script src="../../assets/js/utils.js"></script>
@@ -100,7 +101,7 @@
     const sesi = Layout.init({ role: 'owner', active: 'laporan', title: 'Laporan Penggajian' });
 
     const $ = (id) => document.getElementById(id);
-    const db = Store.get();
+    let db = Store.get();
     const hanyaDibayar = () => $('hanyaDibayar').checked;
     const lolos = (status) => status && status !== 'draft' && status !== 'ditolak' && (!hanyaDibayar() || status === 'dibayar');
 
@@ -254,25 +255,43 @@
           ${seimbang
             ? '<span class="badge rounded-pill bg-success-subtle text-success-emphasis"><i class="bi bi-check2-circle me-1"></i>Perhitungan seimbang</span>'
             : '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis"><i class="bi bi-exclamation-triangle me-1"></i>Perhitungan tidak seimbang, periksa rincian</span>'}
-        </div>`;
+        </div>
+        ${UI.ttdHtml(db, { disetujuiOleh: sesi.username, tanggalDisetujui: Fmt.hariIni() })}`;
     }
 
     function renderKop() {
+      db = Store.get();
       const aktif = document.querySelector('.nav-link.active');
       $('kopNama').textContent = db.perusahaan.nama;
       $('kopAlamat').textContent = db.perusahaan.alamat;
       $('kopJudul').textContent = aktif.dataset.judul;
       $('kopSub').textContent = (aktif.dataset.bsTarget === '#tabPegawai' ? 'Periode ' + Fmt.periode($('fPeriode').value) : 'Seluruh periode')
         + (hanyaDibayar() ? ' · hanya yang sudah dibayar' : '');
-      $('kopCetak').textContent = `Dicetak ${Fmt.tanggal(Fmt.hariIni())} oleh ${sesi.nama} (Owner)`;
+      const ttd = aktif.dataset.bsTarget === '#tabPegawai'
+        ? UI.ttdHtml(db, { disetujuiOleh: sesi.username, tanggalDisetujui: Fmt.hariIni() })
+        : '';
+      $('kopCetak').innerHTML = `${ttd}<div class="text-muted mt-3">Dicetak ${Fmt.tanggal(Fmt.hariIni())} oleh ${Fmt.esc(sesi.nama)} (Owner)</div>`;
     }
+    window.addEventListener('wmc:ttd-updated', () => { db = Store.get(); renderRekap(); renderKop(); });
     function renderSemua() { renderPeriode(); renderRekap(); renderPegawai(); renderKop(); }
 
     $('hanyaDibayar').addEventListener('change', renderSemua);
     $('fRekap').addEventListener('change', renderRekap);
     $('fPeriode').addEventListener('change', () => { renderPegawai(); renderKop(); });
     document.querySelectorAll('[data-bs-toggle="tab"]').forEach((b) => b.addEventListener('shown.bs.tab', renderKop));
-    $('btnCetak').addEventListener('click', () => { renderKop(); window.print(); });
+    $('btnUnduhPdf').addEventListener('click', () => {
+      db = Store.get();
+      const aktif = document.querySelector('.nav-link.active');
+      const tab = aktif && aktif.dataset.bsTarget === '#tabPegawai' ? 'pegawai' : 'periode';
+      UI.downloadLaporanPdf(db, {
+        tab,
+        periodePegawai: $('fPeriode').value,
+        periodeRekap: $('fRekap').value,
+        hanyaDibayar: hanyaDibayar(),
+        oleh: sesi.username,
+      });
+      UI.toast('Laporan Penggajian PDF berhasil diunduh');
+    });
     $('tbodyPeriode').addEventListener('click', (e) => {
       const a = e.target.closest('[data-lihat]');
       if (!a) return;
