@@ -261,7 +261,16 @@
         menggantikan: old ? old.id : null, keterangan: $('mKet').value.trim() || (old ? 'Perubahan tarif' : 'Tarif baru'), diubahOleh: sesi.username,
       };
       db.tarif.push(t);
+      Store.tambahNotif(db, {
+        targetRole: 'accounting',
+        judul: 'Master tarif diperbarui',
+        pesan: `Tarif ${namaJenis(jenisId)} (${posisi}) ditetapkan ${Fmt.rupiah(nominal)} mulai ${Fmt.tanggal(berlaku)}.`,
+        ikon: 'tags',
+        warna: 'info',
+        href: 'job-freelance.html',
+      });
       Store.save(db);
+      window.dispatchEvent(new CustomEvent('wmc:notif-updated'));
       render();
       UI.toast(`Tarif ${namaJenis(jenisId)} · ${posisi} = ${Fmt.rupiah(nominal)}`);
     });
@@ -280,7 +289,16 @@
       const x = db.tarif.find((y) => y.id === t.id);
       x.aktif = false;
       x.nonaktifTanggal = Fmt.hariIni();
+      Store.tambahNotif(db, {
+        targetRole: 'accounting',
+        judul: 'Tarif job dinonaktifkan',
+        pesan: `Tarif ${namaJenis(t.jenisId)} (${t.posisi}) tidak lagi aktif untuk pencatatan job baru.`,
+        ikon: 'slash-circle',
+        warna: 'warning',
+        href: 'job-freelance.html',
+      });
       Store.save(db);
+      window.dispatchEvent(new CustomEvent('wmc:notif-updated'));
       render();
       UI.toast(`Tarif ${t.id} dinonaktifkan`);
     });

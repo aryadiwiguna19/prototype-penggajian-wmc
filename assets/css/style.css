@@ -62,6 +62,22 @@ body { background: var(--wmc-bg); font-size: .925rem; }
 
 .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--wmc-primary); color: #fff; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 600; }
 
+/* ----- Notifikasi topbar ----- */
+.btn-notif { position: relative; width: 40px; height: 40px; padding: 0; display: inline-grid; place-items: center; border-radius: 10px; border: 1px solid #b6e3c4; background: #fff; color: #1f2d24; font-size: 1.1rem; }
+.btn-notif:hover, .btn-notif:focus-visible, .btn-notif[aria-expanded="true"] { background: #ecfdf1; border-color: var(--wmc-primary); color: var(--wmc-primary-dark); }
+.notif-badge { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #fff; font-size: .68rem; font-weight: 700; display: inline-grid; place-items: center; border: 2px solid #fff; line-height: 1; }
+.notif-dropdown { width: min(360px, calc(100vw - 1.5rem)); padding: 0; border-radius: 14px; border: 1px solid #dfe7e2; box-shadow: 0 12px 28px rgba(16,24,40,.12); overflow: hidden; }
+.notif-head { display: flex; align-items: center; justify-content: space-between; padding: .85rem 1rem; border-bottom: 1px solid #edf3ef; background: #fff; }
+.notif-list { max-height: 340px; overflow-y: auto; }
+.notif-item { display: flex; align-items: flex-start; gap: .75rem; padding: .85rem 1rem; border-bottom: 1px solid #edf3ef; text-decoration: none; color: inherit; background: #fff; cursor: pointer; }
+.notif-item:last-child { border-bottom: 0; }
+.notif-item.belum { background: #f4fbf6; }
+.notif-item:hover { background: #ecfdf1; }
+.notif-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; font-size: 1rem; }
+.notif-dot { width: 8px; height: 8px; border-radius: 50%; background: #dc2626; flex-shrink: 0; margin-top: .35rem; }
+.notif-foot { display: block; text-align: center; padding: .7rem 1rem; border-top: 1px solid #edf3ef; background: #fff; font-size: .84rem; font-weight: 600; color: var(--wmc-primary); text-decoration: none; width: 100%; border-left: 0; border-right: 0; border-bottom: 0; }
+.notif-foot:hover { background: #f8fafa; color: var(--wmc-primary-dark); }
+
 /* ----- Komponen ----- */
 .card { border: 1px solid #e3ebe5; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
 .card-header { background: #fff; border-bottom: 1px solid #edf3ef; font-weight: 600; padding: .9rem 1.25rem; }

@@ -255,14 +255,52 @@
     }
   });
 
+  const notifikasi = [
+    {
+      id: 'NTF-0001', targetRole: 'owner', targetPegawaiId: null,
+      judul: 'Pengajuan pembayaran baru',
+      pesan: 'Accounting mengajukan gaji pegawai tetap periode November 2026. Total: Rp20.550.000',
+      ikon: 'file-earmark-text', warna: 'warning', href: 'persetujuan.html?id=PG-0003',
+      dibaca: false, dibuatPada: '2026-11-25T09:15:00',
+    },
+    {
+      id: 'NTF-0002', targetRole: 'accounting', targetPegawaiId: null,
+      judul: 'Job freelance siap direkap',
+      pesan: 'Ada 15 job freelance berstatus Tercatat pada periode November 2026 yang siap direkap.',
+      ikon: 'collection', warna: 'info', href: 'rekap-freelance.html?periode=2026-11',
+      dibaca: false, dibuatPada: '2026-11-27T14:20:00',
+    },
+    {
+      id: 'NTF-0003', targetRole: 'hrd', targetPegawaiId: null,
+      judul: 'Absensi November belum lengkap',
+      pesan: 'Absensi pegawai tetap tanggal 30 Nov 2026 belum diisi.',
+      ikon: 'calendar-x', warna: 'warning', href: 'absensi.html?tanggal=2026-11-30',
+      dibaca: false, dibuatPada: '2026-11-30T08:00:00',
+    },
+    {
+      id: 'NTF-0004', targetRole: 'pegawai', targetPegawaiId: 'P002',
+      judul: 'Gaji periode Oktober 2026 telah dibayar',
+      pesan: 'Pembayaran gaji tetap sebesar Rp4.950.000 telah diproses (BKK-2610-001).',
+      ikon: 'wallet2', warna: 'success', href: 'riwayat.html?id=PG-0001',
+      dibaca: false, dibuatPada: '2026-10-28T16:10:00',
+    },
+    {
+      id: 'NTF-0005', targetRole: 'pegawai', targetPegawaiId: 'F001',
+      judul: 'Upah freelance periode Oktober 2026 dibayar',
+      pesan: 'Pembayaran 2 job sebesar Rp250.000 telah diproses (BKK-2610-002).',
+      ikon: 'wallet2', warna: 'success', href: 'riwayat.html?id=PG-0002',
+      dibaca: false, dibuatPada: '2026-10-31T16:15:00',
+    },
+  ];
+
   window.SEED = {
-    versi: 4,
+    versi: 5,
     perusahaan: { nama: 'CV Wira Medical Care', alamat: 'Jl. Palapa XIV No. 2, Sesetan, Denpasar Selatan' },
     periodeAktif: '2026-11',
     ttdOwner: null,
     ttdAccounting: null,
     akun, posisiFreelance, pegawai, komponenGaji, jenisPekerjaan, tarif, users,
-    jobFreelance, pengajuan, jurnal, ringkasanHistoris, absensi,
-    counters: { JOB: 27, PG: 3, JU: 2, TR: 11, JP: 8, P: 5, F: 10, U: 5, ABS: absensi.length },
+    jobFreelance, pengajuan, jurnal, ringkasanHistoris, absensi, notifikasi,
+    counters: { JOB: 27, PG: 3, JU: 2, TR: 11, JP: 8, P: 5, F: 10, U: 5, ABS: absensi.length, NTF: notifikasi.length },
   };
 })();

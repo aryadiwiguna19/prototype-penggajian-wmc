@@ -223,6 +223,54 @@
       const k = j.baris.reduce((s, b) => s + b.kredit, 0);
       return d === k;
     },
+
+    // ---------- Notifikasi lintas peran ----------
+    /** Cek apakah notifikasi ditujukan untuk sesi ini */
+    _milikSesi(n, sesi) {
+      if (!n || !sesi || n.targetRole !== sesi.role) return false;
+      return sesi.role !== 'pegawai' || n.targetPegawaiId === sesi.pegawaiId;
+    },
+    /** Daftar notifikasi milik sesi aktif (terbaru dulu) */
+    notifikasiUser(db, sesi) {
+      return (db.notifikasi || [])
+        .filter((n) => Store._milikSesi(n, sesi))
+        .slice()
+        .sort((a, b) => (b.dibuatPada || '').localeCompare(a.dibuatPada || '') || b.id.localeCompare(a.id));
+    },
+    /** Tambah notifikasi ke db (tidak menyimpan; panggil Store.save(db) sesudahnya) */
+    tambahNotif(db, item) {
+      db.notifikasi = db.notifikasi || [];
+      db.counters = db.counters || {};
+      const n = {
+        id: Store.nextId(db, 'NTF'),
+        targetRole: item.targetRole,
+        targetPegawaiId: item.targetPegawaiId || null,
+        judul: item.judul || 'Notifikasi',
+        pesan: item.pesan || '',
+        ikon: item.ikon || 'bell',
+        warna: item.warna || 'primary',
+        href: item.href || 'dashboard.html',
+        dibaca: false,
+        dibuatPada: item.dibuatPada || new Date().toISOString(),
+      };
+      db.notifikasi.unshift(n);
+      if (db.notifikasi.length > 60) db.notifikasi.length = 60;
+      return n;
+    },
+    /** Tandai satu notifikasi milik sesi sebagai dibaca */
+    bacaNotif(db, id, sesi) {
+      const n = (db.notifikasi || []).find((x) => x.id === id && Store._milikSesi(x, sesi));
+      if (n) n.dibaca = true;
+      return n;
+    },
+    /** Tandai seluruh notifikasi milik sesi sebagai dibaca */
+    bacaSemuaNotif(db, sesi) {
+      let n = 0;
+      (db.notifikasi || []).forEach((x) => {
+        if (Store._milikSesi(x, sesi) && !x.dibaca) { x.dibaca = true; n += 1; }
+      });
+      return n;
+    },
   };
 
   window.Store = Store;

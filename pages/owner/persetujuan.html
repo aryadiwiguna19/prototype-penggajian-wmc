@@ -203,7 +203,16 @@
       x.tanggalDisetujui = Fmt.hariIni();
       x.catatanOwner = '';
       Store.ubahStatus(x, 'disetujui', 'Disetujui', sesi.username);
+      Store.tambahNotif(db, {
+        targetRole: 'accounting',
+        judul: `Pengajuan ${x.id} disetujui Owner`,
+        pesan: `${UI.jenisPengajuan(x.jenis)} ${Fmt.periode(x.periode)} (${Fmt.rupiah(x.total)}) siap diproses pembayarannya.`,
+        ikon: 'patch-check',
+        warna: 'primary',
+        href: 'pembayaran.html',
+      });
       Store.save(db);
+      window.dispatchEvent(new CustomEvent('wmc:notif-updated'));
       render();
       UI.toast(`${x.id} disetujui`);
     });
@@ -227,7 +236,16 @@
       if (x.status !== 'diajukan') { modalTolak.hide(); UI.toast('Status pengajuan sudah berubah.', 'danger'); render(); return; }
       x.catatanOwner = catatan;
       Store.ubahStatus(x, 'ditolak', 'Ditolak: ' + catatan, sesi.username);
+      Store.tambahNotif(db, {
+        targetRole: 'accounting',
+        judul: `Pengajuan ${x.id} ditolak Owner`,
+        pesan: `${UI.jenisPengajuan(x.jenis)} ${Fmt.periode(x.periode)}: ${catatan}`,
+        ikon: 'x-octagon',
+        warna: 'danger',
+        href: 'pengajuan.html?status=ditolak',
+      });
       Store.save(db);
+      window.dispatchEvent(new CustomEvent('wmc:notif-updated'));
       modalTolak.hide();
       render();
       UI.toast(`${x.id} ditolak · catatan dikirim ke Accounting`, 'danger');

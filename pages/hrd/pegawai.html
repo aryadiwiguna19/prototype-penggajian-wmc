@@ -324,6 +324,14 @@
         const id = Store.nextId(db, st === 'tetap' ? 'P' : 'F', { sep: '', pad: 3 });
         p = Object.assign({ id, nip: `WMC-${st === 'tetap' ? 'T' : 'F'}-${id.slice(1)}`, status: st }, data, { aktif: true });
         db.pegawai.push(p);
+        Store.tambahNotif(db, {
+          targetRole: 'accounting',
+          judul: `Pegawai ${st === 'tetap' ? 'tetap' : 'freelance'} baru`,
+          pesan: `HRD menambahkan ${p.nama} (${p.jabatan}).`,
+          ikon: 'person-plus',
+          warna: 'info',
+          href: st === 'tetap' ? 'gaji-tetap.html' : 'job-freelance.html',
+        });
       }
       Store.save(db);
       formModal.hide();

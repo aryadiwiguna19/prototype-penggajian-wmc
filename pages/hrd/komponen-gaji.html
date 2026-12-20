@@ -239,6 +239,22 @@
       if (k) Object.assign(k, baru, { diubahTanggal: tgl, diubahOleh: sesi.role });
       else db.komponenGaji.push(Object.assign({ pegawaiId: editId }, baru, { diubahTanggal: tgl, diubahOleh: sesi.role }));
       db.riwayatKomponen.push({ tanggal: tgl, pegawaiId: editId, oleh: sesi.role, keterangan: $('fKet').value.trim(), perubahan });
+      Store.tambahNotif(db, {
+        targetRole: 'accounting',
+        judul: 'Komponen gaji tetap diperbarui',
+        pesan: `HRD memperbarui komponen gaji ${p.nama} (total ${Fmt.rupiah(totalK(baru))}/bln).`,
+        ikon: 'cash-stack',
+        warna: 'info',
+        href: 'gaji-tetap.html',
+      });
+      Store.tambahNotif(db, {
+        targetRole: 'owner',
+        judul: 'Komponen gaji tetap diperbarui',
+        pesan: `HRD memperbarui komponen gaji ${p.nama} (${$('fKet').value.trim()}).`,
+        ikon: 'cash-stack',
+        warna: 'info',
+        href: 'persetujuan.html',
+      });
       Store.save(db);
       formModal.hide();
       sorotId = editId;

@@ -220,6 +220,16 @@
         u = Object.assign({ id: Store.nextId(db, 'U', { sep: '', pad: 3 }), username }, data, { aktif: true });
         db.users.push(u);
       }
+      if (u.role === 'pegawai') {
+        Store.tambahNotif(db, {
+          targetRole: 'hrd',
+          judul: editId ? 'Akun user pegawai diperbarui' : 'Akun user pegawai dibuat',
+          pesan: `Akun ${u.username} (${Store.namaUser(db, u)}) telah ${editId ? 'diperbarui' : 'ditambahkan'} oleh Owner.`,
+          ikon: 'person-gear',
+          warna: 'info',
+          href: `pegawai.html?id=${u.pegawaiId}`,
+        });
+      }
       Store.save(db);
       formModal.hide();
       sorotId = u.id;
@@ -239,6 +249,16 @@
         : { title: 'Aktifkan user?', body: `<b>${Fmt.esc(u.username)}</b> (${Fmt.esc(Store.namaUser(db, u))}) akan bisa login kembali.`, okText: 'Aktifkan' });
       if (!ok) return;
       u.aktif = !u.aktif;
+      if (u.role === 'pegawai') {
+        Store.tambahNotif(db, {
+          targetRole: 'hrd',
+          judul: `Akun pegawai ${u.aktif ? 'diaktifkan' : 'dinonaktifkan'}`,
+          pesan: `Akun ${u.username} (${Store.namaUser(db, u)}) ${u.aktif ? 'diaktifkan kembali' : 'dinonaktifkan'} oleh Owner.`,
+          ikon: 'person-gear',
+          warna: u.aktif ? 'success' : 'warning',
+          href: `pegawai.html?id=${u.pegawaiId}`,
+        });
+      }
       Store.save(db);
       sorotId = u.id;
       render();

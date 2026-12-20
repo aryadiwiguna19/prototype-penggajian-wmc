@@ -57,6 +57,18 @@
     esc(s) {
       return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     },
+    /** Format ISO datetime menjadi waktu relatif singkat atau tanggal */
+    waktuRelatif(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '-';
+      const diff = Math.floor((Date.now() - d.getTime()) / 1000);
+      if (diff >= 0 && diff < 60) return 'Baru saja';
+      if (diff >= 60 && diff < 3600) return Math.floor(diff / 60) + ' menit yang lalu';
+      if (diff >= 3600 && diff < 86400) return Math.floor(diff / 3600) + ' jam yang lalu';
+      if (diff >= 86400 && diff < 7 * 86400) return Math.floor(diff / 86400) + ' hari yang lalu';
+      return Fmt.tanggal(iso.slice(0, 10));
+    },
   };
 
   const STATUS = {
@@ -173,6 +185,86 @@
       el.querySelector('.modal-body').innerHTML = o.body;
       el.querySelector('.modal-footer').innerHTML = o.footer +
         '<button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>';
+      bootstrap.Modal.getOrCreateInstance(el).show();
+      return el;
+    },
+
+    /** Modal daftar seluruh notifikasi terpisah sesuai role aktif */
+    modalNotifikasi(sesi) {
+      const s = sesi || (window.Layout && Layout.session());
+      if (!s) return null;
+      const roleLbl = (window.Layout && Layout.ROLE_LABEL && Layout.ROLE_LABEL[s.role]) || s.role;
+      const el = ensure('notifModal', `
+        <div class="modal fade" id="notifModal" tabindex="-1" aria-labelledby="notifModalTitle" aria-hidden="true">
+          <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="notifModalTitle"><i class="bi bi-bell me-2"></i>Notifikasi</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="px-3 py-2 border-bottom bg-light-subtle d-flex flex-wrap align-items-center gap-2">
+              <div class="btn-group btn-group-sm" role="group" aria-label="Filter notifikasi">
+                <button type="button" class="btn btn-primary" data-nf-tab="semua">Semua</button>
+                <button type="button" class="btn btn-outline-primary" data-nf-tab="belum">Belum dibaca <span class="badge text-bg-danger ms-1" id="nfCountUnread">0</span></button>
+              </div>
+              <button type="button" class="btn btn-sm btn-link text-decoration-none ms-auto p-0" id="nfBacaSemua">Tandai semua dibaca</button>
+            </div>
+            <div class="modal-body p-0" id="nfBody"></div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
+            </div>
+          </div></div>
+        </div>`);
+
+      el.querySelector('#notifModalTitle').innerHTML = `<i class="bi bi-bell me-2"></i>Semua Notifikasi · ${Fmt.esc(roleLbl)}`;
+      let tab = 'semua';
+
+      const renderList = () => {
+        const db = Store.get();
+        const semua = Store.notifikasiUser(db, s);
+        const belum = semua.filter((n) => !n.dibaca);
+        const list = tab === 'belum' ? belum : semua;
+
+        el.querySelector('#nfCountUnread').textContent = belum.length;
+        el.querySelector('#nfBacaSemua').classList.toggle('d-none', !belum.length);
+        el.querySelectorAll('[data-nf-tab]').forEach((b) => {
+          const aktif = b.dataset.nfTab === tab;
+          b.className = `btn ${aktif ? 'btn-primary' : 'btn-outline-primary'}`;
+        });
+
+        el.querySelector('#nfBody').innerHTML = list.length ? list.map((n) => `
+          <a href="${Fmt.esc(n.href)}" class="notif-item${n.dibaca ? '' : ' belum'}" data-nf-item="${n.id}">
+            <div class="notif-icon bg-${n.warna}-subtle text-${n.warna}-emphasis"><i class="bi bi-${Fmt.esc(n.ikon)}"></i></div>
+            <div class="flex-grow-1 min-w-0">
+              <div class="fw-semibold small">${Fmt.esc(n.judul)}</div>
+              <div class="small text-muted">${Fmt.esc(n.pesan)}</div>
+              <div class="text-muted mt-1" style="font-size:.75rem">${Fmt.waktuRelatif(n.dibuatPada)}</div>
+            </div>
+            ${n.dibaca ? '' : '<span class="notif-dot" aria-label="Belum dibaca"></span>'}
+          </a>`).join('')
+          : `<div class="text-center text-muted py-5"><i class="bi bi-bell-slash fs-3 d-block mb-1"></i>${tab === 'belum' ? 'Semua notifikasi sudah dibaca.' : 'Belum ada notifikasi.'}</div>`;
+      };
+
+      el.onclick = (e) => {
+        const t = e.target.closest('[data-nf-tab]');
+        if (t) { tab = t.dataset.nfTab; renderList(); return; }
+        if (e.target.closest('#nfBacaSemua')) {
+          const db = Store.get();
+          Store.bacaSemuaNotif(db, s);
+          Store.save(db);
+          renderList();
+          window.dispatchEvent(new CustomEvent('wmc:notif-updated'));
+          return;
+        }
+        const item = e.target.closest('[data-nf-item]');
+        if (item) {
+          const db = Store.get();
+          Store.bacaNotif(db, item.dataset.nfItem, s);
+          Store.save(db);
+          window.dispatchEvent(new CustomEvent('wmc:notif-updated'));
+        }
+      };
+
+      renderList();
       bootstrap.Modal.getOrCreateInstance(el).show();
       return el;
     },

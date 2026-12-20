@@ -301,7 +301,16 @@
         const p = simpanKeStore();
         p.tanggalDiajukan = Fmt.hariIni();
         Store.ubahStatus(p, 'diajukan', 'Diajukan', sesi.username);
+        Store.tambahNotif(db, {
+          targetRole: 'owner',
+          judul: 'Pengajuan pembayaran baru',
+          pesan: `Accounting mengajukan gaji pegawai tetap periode ${Fmt.periode(periode)}. Total: ${Fmt.rupiah(p.total)}`,
+          ikon: 'file-earmark-text',
+          warna: 'warning',
+          href: `persetujuan.html?id=${p.id}`,
+        });
         Store.save(db);
+        window.dispatchEvent(new CustomEvent('wmc:notif-updated'));
         render();
         UI.toast(`${p.id} diajukan ke Owner`);
       }
