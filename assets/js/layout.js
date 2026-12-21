@@ -7,6 +7,13 @@
   const SESSION_KEY = 'wmc_proto_session';
 
   const ROLE_LABEL = { owner: 'Owner', hrd: 'HRD', accounting: 'Accounting', pegawai: 'Pegawai' };
+  const ROLE_DESC = {
+    owner: 'Kelola user, tarif, persetujuan pembayaran & laporan',
+    hrd: 'Kelola data pegawai, komponen gaji tetap & absensi',
+    accounting: 'Catat job, hitung gaji, ajukan, bayar & lihat jurnal',
+    pegawai: 'Lihat riwayat pembayaran & unduh slip gaji pribadi',
+  };
+  const ROLE_ICON = { owner: 'shield-check', hrd: 'people', accounting: 'calculator', pegawai: 'person-badge' };
 
   // [file tanpa .html, label, ikon bootstrap-icons, (opsional) judul grup]
   const MENUS = {
@@ -44,15 +51,28 @@
   };
 
   const Layout = {
-    ROLE_LABEL, MENUS,
+    ROLE_LABEL, ROLE_DESC, ROLE_ICON, MENUS,
 
     session() {
       try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch (e) { return null; }
     },
-    login(user) {
+    login(user, activeRole) {
       const sesi = Object.assign({}, user);
       delete sesi.password;
+      sesi.primaryRole = user.primaryRole || user.role;
+      sesi.role = activeRole || user.role;
       localStorage.setItem(SESSION_KEY, JSON.stringify(sesi));
+    },
+    switchRole(targetRole) {
+      const sesi = Layout.session();
+      if (!sesi) { Layout.logout(); return; }
+      const db = Store.get();
+      const akun = db.users.find((u) => u.username === sesi.username);
+      if (!akun || !akun.aktif) { Layout.logout(); return; }
+      const roles = Store.rolesUser(db, akun);
+      if (!roles.includes(targetRole)) return;
+      Layout.login(akun, targetRole);
+      location.href = `../${targetRole}/dashboard.html`;
     },
     logout() {
       localStorage.removeItem(SESSION_KEY);
@@ -70,9 +90,16 @@
         const peg = db.pegawai.find((p) => p.id === akun.pegawaiId);
         if (!peg || !peg.aktif) { Layout.logout(); return; }
       }
-      const s = Object.assign({}, akun, { nama: Store.namaUser(db, akun) });
+      const roles = Store.rolesUser(db, akun);
+      const activeRole = roles.includes(sesi.role) ? sesi.role : akun.role;
+      const s = Object.assign({}, akun, {
+        nama: Store.namaUser(db, akun),
+        primaryRole: akun.role,
+        role: activeRole,
+        roles,
+      });
       delete s.password;
-      Layout.login(s);
+      Layout.login(s, activeRole);
       if (s.role !== opt.role) { location.href = `../${s.role}/dashboard.html`; return; }
 
       document.title = `${opt.title} · SI Penggajian WMC`;
@@ -128,6 +155,7 @@
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a class="dropdown-item" href="../${s.role}/profil.html"><i class="bi bi-person-circle me-2"></i>Profil</a></li>
               ${s.role === 'owner' || s.role === 'accounting' ? `<li><button class="dropdown-item" id="btnTtdPeran"><i class="bi bi-pen me-2"></i>Tanda Tangan ${ROLE_LABEL[s.role]}</button></li>` : ''}
+              ${roles.length > 1 ? `<li><button class="dropdown-item" id="btnGantiPeran"><i class="bi bi-arrow-left-right me-2"></i>Ganti Peran</button></li>` : ''}
               <li><hr class="dropdown-divider"></li>
               <li><button class="dropdown-item" id="btnLogout"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
             </ul>
@@ -181,6 +209,8 @@
 
       const btnTtd = document.getElementById('btnTtdPeran');
       if (btnTtd) btnTtd.addEventListener('click', () => UI.modalTtd(s.role));
+      const btnGanti = document.getElementById('btnGantiPeran');
+      if (btnGanti) btnGanti.addEventListener('click', () => UI.modalGantiPeran(s, Layout.switchRole));
       document.getElementById('btnLogout').addEventListener('click', Layout.logout);
       return s;
     },

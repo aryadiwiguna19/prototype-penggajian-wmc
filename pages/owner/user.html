@@ -127,10 +127,11 @@
       $('tbody').innerHTML = list.length ? list.map((u) => {
         const p = pegawai(u.pegawaiId);
         const sendiri = u.username === sesi.username;
+        const multi = Store.rolesUser(db, u).length > 1;
         return `<tr id="row-${u.id}" class="${u.id === sorotId ? 'table-success' : ''}${u.aktif ? '' : ' text-muted'}">
           <td class="fw-medium">${Fmt.esc(u.username)}${sendiri ? ' <span class="badge text-bg-light border">Anda</span>' : ''}</td>
           <td>${Fmt.esc(Store.namaUser(db, u))}</td>
-          <td>${Layout.ROLE_LABEL[u.role]}</td>
+          <td>${Layout.ROLE_LABEL[u.role]}${multi ? ' <span class="badge bg-info-subtle text-info-emphasis border">+ Pegawai</span>' : ''}</td>
           <td>${p ? `${Fmt.esc(p.jabatan)}<div class="small text-muted">${p.nip} · ${p.status === 'tetap' ? 'Tetap' : 'Freelance'}</div>` : '<span class="text-muted">-</span>'}</td>
           <td>${u.aktif ? '<span class="badge text-bg-success">Aktif</span>' : '<span class="badge text-bg-secondary">Nonaktif</span>'}</td>
           <td class="text-end text-nowrap">
@@ -142,11 +143,26 @@
     ['cari', 'filterRole', 'filterAktif'].forEach((id) => $(id).addEventListener('input', render));
 
     // ---------- Form ----------
-    /** Role Pegawai: nama diambil dari data pegawai, jadi kolom nama disembunyikan */
-    function aturRole() {
-      const peg = $('fRole').value === 'pegawai';
+    /** Role HRD, Accounting, dan Pegawai terhubung ke data pegawai (nama otomatis mengikuti data HRD) */
+    function isiOpsiPegawai(u) {
+      const role = $('fRole').value;
+      const bebas = db.pegawai.filter((p) => (u && p.id === u.pegawaiId) || (p.aktif && !db.users.some((x) => x.pegawaiId === p.id)));
+      const opsi = (st) => bebas.filter((p) => p.status === st).map((p) => `<option value="${p.id}">${Fmt.esc(p.nama)} · ${Fmt.esc(p.jabatan)}</option>`).join('');
+      const prev = $('fPegawai').value;
+      if (role === 'hrd' || role === 'accounting') {
+        $('fPegawai').innerHTML = `<option value="">— Pilih pegawai tetap —</option>${opsi('tetap')}`;
+      } else {
+        $('fPegawai').innerHTML = `<option value="">— Pilih pegawai —</option><optgroup label="Pegawai tetap">${opsi('tetap')}</optgroup><optgroup label="Pegawai freelance">${opsi('freelance')}</optgroup>`;
+      }
+      if (prev && [...$('fPegawai').options].some((o) => o.value === prev)) $('fPegawai').value = prev;
+    }
+
+    function aturRole(u) {
+      const role = $('fRole').value;
+      const peg = role === 'pegawai' || role === 'hrd' || role === 'accounting';
       $('wrapPegawai').classList.toggle('d-none', !peg);
       $('wrapNama').classList.toggle('d-none', peg);
+      if (peg) isiOpsiPegawai(u);
     }
 
     function bukaForm(id) {
@@ -161,10 +177,7 @@
       $('fRole').innerHTML = '<option value="">— Pilih role —</option>' + opsiRole;
       $('fRole').value = u ? u.role : '';
       $('fRole').disabled = sendiri;
-      // Pegawai yang belum punya akun (+ pegawai milik akun ini sendiri)
-      const bebas = db.pegawai.filter((p) => (u && p.id === u.pegawaiId) || (p.aktif && !db.users.some((x) => x.pegawaiId === p.id)));
-      const opsi = (st) => bebas.filter((p) => p.status === st).map((p) => `<option value="${p.id}">${Fmt.esc(p.nama)} · ${Fmt.esc(p.jabatan)}</option>`).join('');
-      $('fPegawai').innerHTML = `<option value="">— Pilih pegawai —</option><optgroup label="Pegawai tetap">${opsi('tetap')}</optgroup><optgroup label="Pegawai freelance">${opsi('freelance')}</optgroup>`;
+      isiOpsiPegawai(u);
       $('fPegawai').value = u && u.pegawaiId ? u.pegawaiId : '';
       $('fNama').value = u ? u.nama : '';
       $('fPassword').value = '';
@@ -172,10 +185,10 @@
       $('toggleFormPass').innerHTML = '<i class="bi bi-eye"></i>';
       $('fPassword').placeholder = u ? 'Kosongkan jika tidak ingin mengubah' : 'Minimal 4 karakter';
       $('hintPassword').classList.toggle('d-none', !u);
-      aturRole();
+      aturRole(u);
       formModal.show();
     }
-    $('fRole').addEventListener('change', aturRole);
+    $('fRole').addEventListener('change', () => aturRole(editId ? db.users.find((x) => x.id === editId) : null));
     $('fUsername').addEventListener('input', () => { $('fUsername').value = $('fUsername').value.toLowerCase().replace(/\s/g, ''); });
     $('fPassword').addEventListener('input', () => $('fPassword').classList.remove('is-invalid'));
     $('toggleFormPass').addEventListener('click', () => {
@@ -190,7 +203,7 @@
       e.preventDefault();
       const username = $('fUsername').value.trim();
       const role = $('fRole').value;
-      const peg = role === 'pegawai';
+      const peg = role === 'pegawai' || role === 'hrd' || role === 'accounting';
       const pass = $('fPassword').value;
       const dipakai = db.users.some((u) => u.username === username && u.id !== editId);
       $('errUsername').textContent = dipakai ? 'Username ini sudah dipakai.' : 'Username 3–20 karakter: huruf kecil, angka, titik, atau garis bawah.';
@@ -220,7 +233,7 @@
         u = Object.assign({ id: Store.nextId(db, 'U', { sep: '', pad: 3 }), username }, data, { aktif: true });
         db.users.push(u);
       }
-      if (u.role === 'pegawai') {
+      if (u.pegawaiId) {
         Store.tambahNotif(db, {
           targetRole: 'hrd',
           judul: editId ? 'Akun user pegawai diperbarui' : 'Akun user pegawai dibuat',
@@ -249,7 +262,7 @@
         : { title: 'Aktifkan user?', body: `<b>${Fmt.esc(u.username)}</b> (${Fmt.esc(Store.namaUser(db, u))}) akan bisa login kembali.`, okText: 'Aktifkan' });
       if (!ok) return;
       u.aktif = !u.aktif;
-      if (u.role === 'pegawai') {
+      if (u.pegawaiId) {
         Store.tambahNotif(db, {
           targetRole: 'hrd',
           judul: `Akun pegawai ${u.aktif ? 'diaktifkan' : 'dinonaktifkan'}`,

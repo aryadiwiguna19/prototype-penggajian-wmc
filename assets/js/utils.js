@@ -1411,7 +1411,7 @@
         ['Jenis Pegawai', Fmt.esc(p.jenisPegawai + (p.jabatan ? ' · ' + p.jabatan : ''))],
         ['Status', statusBadge],
       ];
-      if (p.role === 'pegawai') {
+      if (p.pegawaiId) {
         rows.push(
           ['No. Telp', Fmt.esc(p.noTelp)],
           ['No. KTP', Fmt.esc(p.noKtp)],
@@ -1518,6 +1518,63 @@
       });
 
       return root;
+    },
+
+    /** Kartu pilihan peran (dipakai di layar Pilih Peran setelah login dan modal Ganti Peran) */
+    roleCardsHtml(roles, activeRole) {
+      const L = window.Layout || {};
+      const lbl = L.ROLE_LABEL || {};
+      const desc = L.ROLE_DESC || {};
+      const icon = L.ROLE_ICON || {};
+      return roles.map((r) => {
+        const aktif = r === activeRole;
+        return `<button type="button" class="card role-card w-100 text-start p-3 mb-2${aktif ? ' border-primary bg-success-subtle' : ''}" data-pilih-role="${Fmt.esc(r)}">
+          <div class="d-flex align-items-center gap-3">
+            <div class="stat-icon ${aktif ? 'bg-primary text-white' : 'bg-success-subtle text-success-emphasis'}"><i class="bi bi-${Fmt.esc(icon[r] || 'person-badge')}"></i></div>
+            <div class="flex-grow-1 min-w-0">
+              <div class="fw-semibold d-flex align-items-center gap-2">${Fmt.esc(lbl[r] || r)}
+                ${aktif ? '<span class="badge text-bg-primary">Aktif</span>' : ''}
+              </div>
+              <div class="small text-muted">${Fmt.esc(desc[r] || '')}</div>
+            </div>
+            <i class="bi bi-chevron-right text-muted"></i>
+          </div>
+        </button>`;
+      }).join('');
+    },
+
+    /** Modal Ganti Peran di topbar untuk akun dengan lebih dari satu peran */
+    modalGantiPeran(sesi, onPick) {
+      const roles = (sesi && sesi.roles) || [];
+      if (roles.length <= 1) return null;
+      const el = ensure('gantiPeranModal', `
+        <div class="modal fade" id="gantiPeranModal" tabindex="-1" aria-labelledby="gantiPeranTitle" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="gantiPeranTitle"><i class="bi bi-arrow-left-right me-2"></i>Ganti Peran</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+              <p class="small text-muted mb-3">Pilih peran yang ingin Anda gunakan sekarang:</p>
+              <div id="gantiPeranList"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
+            </div>
+          </div></div>
+        </div>`);
+
+      el.querySelector('#gantiPeranList').innerHTML = UI.roleCardsHtml(roles, sesi.role);
+      const modal = bootstrap.Modal.getOrCreateInstance(el);
+      el.onclick = (e) => {
+        const b = e.target.closest('[data-pilih-role]');
+        if (!b) return;
+        const r = b.dataset.pilihRole;
+        modal.hide();
+        if (r !== sesi.role && typeof onPick === 'function') onPick(r);
+      };
+      modal.show();
+      return el;
     },
   };
 

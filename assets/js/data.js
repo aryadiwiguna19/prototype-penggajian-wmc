@@ -15,23 +15,18 @@
   const posisiFreelance = ['Perawat', 'Sopir', 'Petugas Jenazah'];
 
   const pegawai = [
-    // Pegawai tetap
+    // Pegawai tetap (5 orang termasuk HRD & Accounting)
     { id: 'P001', nip: 'WMC-T-001', nama: 'Ni Made Ayu Lestari', status: 'tetap', jabatan: 'Staf Administrasi', noHp: '081234560001', noKtp: '5171014503950001', alamat: 'Jl. Tukad Barito No. 12, Denpasar Selatan', bank: 'BPD Bali', noRekening: '0110223344551', tanggalMasuk: '2019-03-01', aktif: true },
     { id: 'P002', nip: 'WMC-T-002', nama: 'I Putu Gede Arsana', status: 'tetap', jabatan: 'Perawat', noHp: '081234560002', noKtp: '5171021507940002', alamat: 'Jl. Tukad Yeh Aya No. 45, Denpasar Selatan', bank: 'BRI', noRekening: '4567012345671', tanggalMasuk: '2018-07-15', aktif: true },
     { id: 'P003', nip: 'WMC-T-003', nama: 'I Komang Adi Saputra', status: 'tetap', jabatan: 'Sopir Ambulans', noHp: '081234560003', noKtp: '5171030804920003', alamat: 'Jl. Pulau Saelus No. 19, Sesetan, Denpasar', bank: 'BPD Bali', noRekening: '0110998877662', tanggalMasuk: '2020-01-06', aktif: true },
-    { id: 'P004', nip: 'WMC-T-004', nama: 'Ni Kadek Sri Wahyuni', status: 'tetap', jabatan: 'Staf Gudang Oksigen', noHp: '081234560004', noKtp: '5171045209960004', alamat: 'Jl. Raya Sesetan No. 88, Denpasar Selatan', bank: 'BNI', noRekening: '0987654321004', tanggalMasuk: '2021-05-10', aktif: true },
-    { id: 'P005', nip: 'WMC-T-005', nama: 'I Wayan Darma Putra', status: 'tetap', jabatan: 'Staf Perawatan Jenazah', noHp: '081234560005', noKtp: '5171012111910005', alamat: 'Jl. Tukad Pakerisan No. 33, Panjer, Denpasar', bank: 'BRI', noRekening: '4567098765435', tanggalMasuk: '2022-02-01', aktif: true },
-    // Pegawai freelance
+    { id: 'P004', nip: 'WMC-T-004', nama: 'Ni Luh Ayu Pradnyani', status: 'tetap', jabatan: 'Staf HRD', noHp: '081138000002', noKtp: '5171025204880002', alamat: 'Jl. Tukad Badung No. 18, Renon, Denpasar Selatan', bank: 'BRI', noRekening: '4567001122332', tanggalMasuk: '2018-03-01', aktif: true },
+    { id: 'P005', nip: 'WMC-T-005', nama: 'Kadek Dewi Anggreni', status: 'tetap', jabatan: 'Staf Accounting', noHp: '081138000003', noKtp: '5171034808910003', alamat: 'Jl. Pulau Komodo No. 7, Denpasar Barat', bank: 'BNI', noRekening: '0987001122333', tanggalMasuk: '2019-01-10', aktif: true },
+    // Pegawai freelance (5 orang)
     { id: 'F001', nip: 'WMC-F-001', nama: 'Ni Luh Putu Sari', status: 'freelance', jabatan: 'Perawat', noHp: '081234561001', noKtp: '5103025406970001', alamat: 'Jl. Bypass Ngurah Rai No. 102, Jimbaran', bank: 'BPD Bali', noRekening: '0111000011001', tanggalMasuk: '2023-04-01', aktif: true },
     { id: 'F002', nip: 'WMC-F-002', nama: 'I Gede Bagus Mahendra', status: 'freelance', jabatan: 'Sopir', noHp: '081234561002', noKtp: '5171021208930002', alamat: 'Jl. Danau Tamblingan No. 27, Sanur, Denpasar', bank: 'BRI', noRekening: '4567000011002', tanggalMasuk: '2022-09-12', aktif: true },
     { id: 'F003', nip: 'WMC-F-003', nama: 'Ni Kadek Ratna Dewi', status: 'freelance', jabatan: 'Perawat', noHp: '081234561003', noKtp: '5171034912980003', alamat: 'Jl. Merdeka No. 14, Renon, Denpasar Timur', bank: 'BNI', noRekening: '0987000011003', tanggalMasuk: '2024-01-08', aktif: true },
     { id: 'F004', nip: 'WMC-F-004', nama: 'I Made Wirawan', status: 'freelance', jabatan: 'Petugas Jenazah', noHp: '081234561004', noKtp: '5171010505890004', alamat: 'Jl. Palapa XI No. 9, Sesetan, Denpasar', bank: 'BPD Bali', noRekening: '0111000011004', tanggalMasuk: '2021-11-20', aktif: true },
     { id: 'F005', nip: 'WMC-F-005', nama: 'I Ketut Suardana', status: 'freelance', jabatan: 'Sopir', noHp: '081234561005', noKtp: '5103051903900005', alamat: 'Jl. Raya Sading No. 51, Mengwi, Badung', bank: 'BRI', noRekening: '4567000011005', tanggalMasuk: '2023-06-03', aktif: true },
-    { id: 'F006', nip: 'WMC-F-006', nama: 'Ni Putu Eka Pratiwi', status: 'freelance', jabatan: 'Perawat', noHp: '081234561006', noKtp: '5103016101990006', alamat: 'Jl. Uluwatu No. 76, Pecatu, Badung', bank: 'Mandiri', noRekening: '1450000011006', tanggalMasuk: '2024-08-19', aktif: true },
-    { id: 'F007', nip: 'WMC-F-007', nama: 'I Nyoman Budiarta', status: 'freelance', jabatan: 'Petugas Jenazah', noHp: '081234561007', noKtp: '5171041707880007', alamat: 'Jl. Gunung Agung No. 63, Denpasar Barat', bank: 'BPD Bali', noRekening: '0111000011007', tanggalMasuk: '2022-03-14', aktif: true },
-    { id: 'F008', nip: 'WMC-F-008', nama: 'I Kadek Yoga Pratama', status: 'freelance', jabatan: 'Sopir', noHp: '081234561008', noKtp: '5171012802960008', alamat: 'Jl. Waturenggong No. 21, Panjer, Denpasar', bank: 'BNI', noRekening: '0987000011008', tanggalMasuk: '2025-02-10', aktif: true },
-    { id: 'F009', nip: 'WMC-F-009', nama: 'Ni Komang Tri Astuti', status: 'freelance', jabatan: 'Perawat', noHp: '081234561009', noKtp: '5103015510000009', alamat: 'Jl. Dharmawangsa No. 40, Ungasan, Badung', bank: 'BRI', noRekening: '4567000011009', tanggalMasuk: '2025-07-01', aktif: true },
-    { id: 'F010', nip: 'WMC-F-010', nama: 'I Wayan Sudiarsa', status: 'freelance', jabatan: 'Petugas Jenazah', noHp: '081234561010', noKtp: '5171020309850010', alamat: 'Jl. Sidakarya No. 15, Denpasar Selatan', bank: 'BPD Bali', noRekening: '0111000011010', tanggalMasuk: '2020-10-05', aktif: false },
   ];
 
   // Komponen gaji pegawai tetap (per bulan)
@@ -39,8 +34,8 @@
     { pegawaiId: 'P001', gajiPokok: 3500000, tunjanganMakan: 300000, tunjanganTransport: 200000 },
     { pegawaiId: 'P002', gajiPokok: 4300000, tunjanganMakan: 300000, tunjanganTransport: 200000 },
     { pegawaiId: 'P003', gajiPokok: 3350000, tunjanganMakan: 300000, tunjanganTransport: 300000 },
-    { pegawaiId: 'P004', gajiPokok: 3200000, tunjanganMakan: 300000, tunjanganTransport: 200000 },
-    { pegawaiId: 'P005', gajiPokok: 3650000, tunjanganMakan: 300000, tunjanganTransport: 200000 },
+    { pegawaiId: 'P004', gajiPokok: 3800000, tunjanganMakan: 300000, tunjanganTransport: 200000 },
+    { pegawaiId: 'P005', gajiPokok: 4000000, tunjanganMakan: 300000, tunjanganTransport: 200000 },
   ];
 
   const jenisPekerjaan = [
@@ -71,8 +66,8 @@
 
   const users = [
     { id: 'U001', username: 'owner', password: 'owner123', nama: 'I Made Wira Santika', role: 'owner', pegawaiId: null, noHp: '081138000001', noKtp: '5171011001800001', alamat: 'Jl. Palapa XIV No. 2, Sesetan, Denpasar Selatan', bank: 'BPD Bali', noRekening: '0110112233441', aktif: true },
-    { id: 'U002', username: 'hrd', password: 'hrd123', nama: 'Ni Luh Ayu Pradnyani', role: 'hrd', pegawaiId: null, noHp: '081138000002', noKtp: '5171025204880002', alamat: 'Jl. Tukad Badung No. 18, Renon, Denpasar Selatan', bank: 'BRI', noRekening: '4567001122332', aktif: true },
-    { id: 'U003', username: 'accounting', password: 'accounting123', nama: 'Kadek Dewi Anggreni', role: 'accounting', pegawaiId: null, noHp: '081138000003', noKtp: '5171034808910003', alamat: 'Jl. Pulau Komodo No. 7, Denpasar Barat', bank: 'BNI', noRekening: '0987001122333', aktif: true },
+    { id: 'U002', username: 'hrd', password: 'hrd123', nama: 'Ni Luh Ayu Pradnyani', role: 'hrd', pegawaiId: 'P004', aktif: true },
+    { id: 'U003', username: 'accounting', password: 'accounting123', nama: 'Kadek Dewi Anggreni', role: 'accounting', pegawaiId: 'P005', aktif: true },
     { id: 'U004', username: 'pegawai', password: 'pegawai123', nama: 'I Putu Gede Arsana', role: 'pegawai', pegawaiId: 'P002', aktif: true },
     { id: 'U005', username: 'freelance', password: 'freelance123', nama: 'Ni Luh Putu Sari', role: 'pegawai', pegawaiId: 'F001', aktif: true },
   ];
@@ -86,10 +81,10 @@
     ['JOB-0004', '2026-10-05', 'F002', 'JP05', 'Sesetan → Mumbul'],
     ['JOB-0005', '2026-10-09', 'F003', 'JP02', 'Renon'],
     ['JOB-0006', '2026-10-12', 'F005', 'JP06', 'Sading'],
-    ['JOB-0007', '2026-10-12', 'F007', 'JP06', 'Sading'],
+    ['JOB-0007', '2026-10-12', 'F004', 'JP06', 'Sading'],
     ['JOB-0008', '2026-10-15', 'F001', 'JP03', 'Kuta'],
-    ['JOB-0009', '2026-10-18', 'F008', 'JP08', 'Panjer'],
-    ['JOB-0010', '2026-10-21', 'F006', 'JP01', 'Bukit Pecatu'],
+    ['JOB-0009', '2026-10-18', 'F002', 'JP08', 'Panjer'],
+    ['JOB-0010', '2026-10-21', 'F003', 'JP01', 'Bukit Pecatu'],
     ['JOB-0011', '2026-10-24', 'F004', 'JP05', 'Ubung → Tabanan'],
     ['JOB-0012', '2026-10-27', 'F003', 'JP01', 'Nusa Dua'],
     // November 2026 (tercatat, belum direkap)
@@ -98,16 +93,16 @@
     ['JOB-0015', '2026-11-02', 'F004', 'JP06', 'Sading'],
     ['JOB-0016', '2026-11-04', 'F003', 'JP02', 'Denpasar Barat'],
     ['JOB-0017', '2026-11-06', 'F005', 'JP04', 'Gianyar'],
-    ['JOB-0018', '2026-11-08', 'F007', 'JP07', 'Sesetan'],
-    ['JOB-0019', '2026-11-08', 'F008', 'JP05', 'Sesetan → Badung'],
-    ['JOB-0020', '2026-11-11', 'F006', 'JP03', 'Kerobokan'],
+    ['JOB-0018', '2026-11-08', 'F004', 'JP07', 'Sesetan'],
+    ['JOB-0019', '2026-11-08', 'F005', 'JP05', 'Sesetan → Badung'],
+    ['JOB-0020', '2026-11-11', 'F001', 'JP03', 'Kerobokan'],
     ['JOB-0021', '2026-11-13', 'F001', 'JP02', 'Sanur'],
     ['JOB-0022', '2026-11-15', 'F002', 'JP08', 'Pemogan'],
-    ['JOB-0023', '2026-11-18', 'F009', 'JP01', 'Ungasan'],
+    ['JOB-0023', '2026-11-18', 'F003', 'JP01', 'Ungasan'],
     ['JOB-0024', '2026-11-20', 'F004', 'JP05', 'Denpasar → Klungkung'],
     ['JOB-0025', '2026-11-22', 'F005', 'JP08', 'Sidakarya'],
     ['JOB-0026', '2026-11-25', 'F003', 'JP01', 'Tuban'],
-    ['JOB-0027', '2026-11-27', 'F007', 'JP05', 'Sesetan → Gianyar'],
+    ['JOB-0027', '2026-11-27', 'F004', 'JP05', 'Sesetan → Gianyar'],
   ];
 
   function cariTarif(jenisId, posisi) {
@@ -160,7 +155,7 @@
 
   const dTetapOkt = detailTetap({ P003: 500000 }, { P002: 200000, P003: 150000 });
   const dFreeOkt = detailFreelance('2026-10');
-  const dTetapNov = detailTetap({ P004: 300000 }, { P002: 150000, P005: 100000 });
+  const dTetapNov = detailTetap({ P001: 300000 }, { P002: 150000, P003: 100000 });
 
   const pengajuan = [
     {
@@ -225,11 +220,11 @@
 
   // Ringkasan 6 bulan untuk grafik dashboard Owner (Mei–Okt 2026, sebelum data rinci)
   const ringkasanHistoris = [
-    { periode: '2026-05', tetap: 20600000, freelance: 2925000 },
-    { periode: '2026-06', tetap: 20600000, freelance: 3450000 },
-    { periode: '2026-07', tetap: 20600000, freelance: 2600000 },
-    { periode: '2026-08', tetap: 20600000, freelance: 3125000 },
-    { periode: '2026-09', tetap: 20600000, freelance: 2775000 },
+    { periode: '2026-05', tetap: 21550000, freelance: 2925000 },
+    { periode: '2026-06', tetap: 21550000, freelance: 3450000 },
+    { periode: '2026-07', tetap: 21550000, freelance: 2600000 },
+    { periode: '2026-08', tetap: 21550000, freelance: 3125000 },
+    { periode: '2026-09', tetap: 21550000, freelance: 2775000 },
   ];
 
   // ---- Absensi pegawai tetap (hari kerja Senin–Sabtu). Selain daftar di bawah = hadir.
@@ -259,7 +254,7 @@
     {
       id: 'NTF-0001', targetRole: 'owner', targetPegawaiId: null,
       judul: 'Pengajuan pembayaran baru',
-      pesan: 'Accounting mengajukan gaji pegawai tetap periode November 2026. Total: Rp20.550.000',
+      pesan: 'Accounting mengajukan gaji pegawai tetap periode November 2026. Total: Rp21.500.000',
       ikon: 'file-earmark-text', warna: 'warning', href: 'persetujuan.html?id=PG-0003',
       dibaca: false, dibuatPada: '2026-11-25T09:15:00',
     },
@@ -280,7 +275,7 @@
     {
       id: 'NTF-0004', targetRole: 'pegawai', targetPegawaiId: 'P002',
       judul: 'Gaji periode Oktober 2026 telah dibayar',
-      pesan: 'Pembayaran gaji tetap sebesar Rp4.950.000 telah diproses (BKK-2610-001).',
+      pesan: 'Pembayaran gaji tetap sebesar Rp5.000.000 telah diproses (BKK-2610-001).',
       ikon: 'wallet2', warna: 'success', href: 'riwayat.html?id=PG-0001',
       dibaca: false, dibuatPada: '2026-10-28T16:10:00',
     },
@@ -291,16 +286,30 @@
       ikon: 'wallet2', warna: 'success', href: 'riwayat.html?id=PG-0002',
       dibaca: false, dibuatPada: '2026-10-31T16:15:00',
     },
+    {
+      id: 'NTF-0006', targetRole: 'pegawai', targetPegawaiId: 'P004',
+      judul: 'Gaji periode Oktober 2026 telah dibayar',
+      pesan: 'Pembayaran gaji tetap sebesar Rp4.300.000 telah diproses (BKK-2610-001).',
+      ikon: 'wallet2', warna: 'success', href: 'riwayat.html?id=PG-0001',
+      dibaca: false, dibuatPada: '2026-10-28T16:12:00',
+    },
+    {
+      id: 'NTF-0007', targetRole: 'pegawai', targetPegawaiId: 'P005',
+      judul: 'Gaji periode Oktober 2026 telah dibayar',
+      pesan: 'Pembayaran gaji tetap sebesar Rp4.500.000 telah diproses (BKK-2610-001).',
+      ikon: 'wallet2', warna: 'success', href: 'riwayat.html?id=PG-0001',
+      dibaca: false, dibuatPada: '2026-10-28T16:14:00',
+    },
   ];
 
   window.SEED = {
-    versi: 6,
+    versi: 8,
     perusahaan: { nama: 'CV Wira Medical Care', alamat: 'Jl. Palapa XIV No. 2, Sesetan, Denpasar Selatan' },
     periodeAktif: '2026-11',
     ttdOwner: null,
     ttdAccounting: null,
     akun, posisiFreelance, pegawai, komponenGaji, jenisPekerjaan, tarif, users,
     jobFreelance, pengajuan, jurnal, ringkasanHistoris, absensi, notifikasi,
-    counters: { JOB: 27, PG: 3, JU: 2, TR: 11, JP: 8, P: 5, F: 10, U: 5, ABS: absensi.length, NTF: notifikasi.length },
+    counters: { JOB: 27, PG: 3, JU: 2, TR: 11, JP: 8, P: 5, F: 5, U: 5, ABS: absensi.length, NTF: notifikasi.length },
   };
 })();

@@ -125,10 +125,19 @@
     },
 
     // ---------- User ----------
-    /** Nama tampilan user; role pegawai mengikuti nama di data pegawai HRD */
+    /** Nama tampilan user; akun yang terhubung ke pegawai mengikuti nama di data pegawai HRD */
     namaUser(db, u) {
       const p = u.pegawaiId && db.pegawai.find((x) => x.id === u.pegawaiId);
       return p ? p.nama : u.nama;
+    },
+    /** Daftar peran yang dimiliki user; HRD/Accounting yang terhubung ke pegawai aktif memiliki peran ganda + 'pegawai' */
+    rolesUser(db, u) {
+      if (!u) return [];
+      if ((u.role === 'hrd' || u.role === 'accounting') && u.pegawaiId) {
+        const p = db && db.pegawai.find((x) => x.id === u.pegawaiId);
+        if (p && p.aktif) return [u.role, 'pegawai'];
+      }
+      return [u.role];
     },
     /** Data profil lengkap user sesuai atribut ERD (gabung users + pegawai + komponenGaji) */
     profilUser(db, sesi) {
@@ -141,7 +150,9 @@
       return {
         idUser: u.id,
         username: u.username,
-        role: u.role,
+        role: sesi.role || u.role,
+        primaryRole: u.role,
+        roles: Store.rolesUser(db, u),
         nama: p ? p.nama : u.nama,
         nip: p ? p.nip : null,
         jenisPegawai,
